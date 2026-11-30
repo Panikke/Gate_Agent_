@@ -200,6 +200,8 @@ let hist=[];
 function snap(){hist.push({p:clone(P()),h:hints});if(hist.length>100)hist.shift()}
 function load(n){
   if(run)return;
+  // A pending second tap belongs to the wave on screen: drop it when another one loads.
+  if(armed){const x=$(armed.id);if(x){x.textContent=armed.orig;x.classList.remove('arm')}armed=null}
   lvl=+n;sc=lvl?Core.shift(lvl,rolls[lvl]||0):Core.TRAINING;store.set('mw-last',lvl);
   plan=store.get('mw-plan-'+sc.id);
   if(!plan||sc.flights.some(f=>!plan[f.id])){plan=blank();
