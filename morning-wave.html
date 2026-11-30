@@ -76,7 +76,9 @@ select{background:var(--surface);border:1px solid var(--line);border-radius:4px;
 .tl .trk{position:relative;height:28px;border-top:1px solid var(--line);background:repeating-linear-gradient(90deg,transparent 0,transparent calc(100%/14 - 1px),var(--line) calc(100%/14 - 1px),var(--line) calc(100%/14));cursor:pointer}
 .tl .shut{position:absolute;top:0;bottom:0;background:var(--shut);opacity:.9}
 .tl .blk{position:absolute;top:3px;bottom:3px;border:0;border-radius:2px;padding:0 4px;min-height:0;font:11px/22px var(--data);overflow:hidden;white-space:nowrap;text-align:left;background:var(--blk-ok);color:var(--blk-ok-ink)}
-.tl .blk.bad{background:var(--blk-bad);color:var(--blk-bad-ink)}
+.tl .blk.bad{background:repeating-linear-gradient(135deg,var(--blk-bad) 0 7px,color-mix(in srgb,var(--bad) 22%,var(--blk-bad)) 7px 10px);color:var(--blk-bad-ink);box-shadow:inset 4px 0 0 var(--bad);padding-left:8px;font-weight:700}
+.tl .blk .warn{display:inline-block;width:13px;height:13px;margin-right:3px;border-radius:50%;background:var(--bad);color:#fff;font:700 10px/13px var(--data);text-align:center;vertical-align:1px}
+.key i.kbad{background:repeating-linear-gradient(135deg,var(--blk-bad) 0 4px,color-mix(in srgb,var(--bad) 22%,var(--blk-bad)) 4px 6px);box-shadow:inset 3px 0 0 var(--bad)}
 .tl .blk.sel{outline:2px solid var(--accent);outline-offset:0;z-index:2}
 .tl .axis{position:relative;height:18px;color:var(--muted)}.tl .axis i{position:absolute;font-style:normal;transform:translateX(-50%)}
 .tl .grp{font:600 12px var(--display);text-transform:uppercase;letter-spacing:.08em;color:var(--muted);padding:8px 0 2px}
@@ -102,12 +104,15 @@ select{background:var(--surface);border:1px solid var(--line);border-radius:4px;
 .tl .blk.locked{outline:1px dashed var(--muted);outline-offset:-1px}.tl .blk.gone{opacity:.45}
 .tl .trk.svc.over{background-color:color-mix(in srgb,var(--bad) 12%,transparent)}
 .tl .trk.target{background-color:color-mix(in srgb,var(--accent) 18%,transparent)}
-.tl .shut.hatch{background:repeating-linear-gradient(135deg,var(--shut) 0 6px,var(--bad) 6px 8px);opacity:.55}
+.tl .shut.hatch{background:repeating-linear-gradient(135deg,transparent 0 6px,color-mix(in srgb,var(--bad) 55%,transparent) 6px 7.5px);opacity:1;z-index:4;pointer-events:none;border-left:2px solid var(--bad);border-right:2px solid var(--bad)}
+.tl .shut.hatch b{position:absolute;bottom:0;right:0;font:700 9px/12px var(--data);color:#fff;background:var(--bad);padding:0 3px;border-radius:2px 0 0 0;white-space:nowrap}
+.alert .hit{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:8px}.alert .hit button{min-height:34px;font:600 13px var(--data);padding:4px 10px}.alert .hit button.done{opacity:.6;text-decoration:line-through}.alert .hit button.cur{background:var(--accent-ink);color:var(--accent)}
 .result .big{font:700 28px var(--data)}
 .result textarea{width:100%;font:13px var(--data);background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:4px;padding:8px;resize:none}
 details{font-size:14px}summary{cursor:pointer;font-weight:600}details ul{margin:8px 0 0;padding-left:18px;max-width:70ch}
-@media (max-width:520px){h1{font-size:28px}.score{grid-template-columns:repeat(3,1fr)}.score div:nth-child(4){border-left:0}.score div:nth-child(n+4){border-top:1px solid var(--line)}
-.board .hd,.board .row{grid-template-columns:3.4em 4.2em minmax(0,1fr) 1.9em 1.9em 5.6em;font-size:12px}.board .cls{display:none}.fld{grid-template-columns:minmax(0,1fr)}}
+@media (max-width:520px){h1{font-size:28px}
+.fld{grid-template-columns:minmax(0,1fr)}}
+.board .st{white-space:nowrap}
 .hdr{display:flex;flex-wrap:wrap;gap:10px 22px;align-items:center;background:var(--board);color:var(--board-ink);border-radius:4px;padding:10px 16px}
 .hdr h1{font-size:30px}.hdr .grow{flex:1}
 .hdr select,.hdr button:not(.go){background:transparent;color:var(--board-ink);border-color:var(--board-line)}
@@ -153,6 +158,43 @@ details{font-size:14px}summary{cursor:pointer;font-weight:600}details ul{margin:
 .map .waiting{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:10px;font-size:13px;color:var(--muted)}
 .map .hint{font-size:13px;color:var(--muted);margin-top:8px}
 .clash{border-left:3px solid var(--bad);padding-left:8px}
+/* Briefing: the how-to and this shift's notices, folded away once the shift starts. */
+.brief{background:var(--surface);border:1px solid var(--line);border-radius:4px;padding:8px 14px}
+.brief>summary{font:600 14px var(--display);text-transform:uppercase;letter-spacing:.08em;color:var(--muted);min-height:28px;display:flex;align-items:center;gap:8px;list-style:none}
+.brief>summary::-webkit-details-marker{display:none}.brief>summary::before{content:"▸";font-size:12px}.brief[open]>summary::before{content:"▾"}
+.brief>summary .sum{font:500 13px var(--body);text-transform:none;letter-spacing:0;color:var(--warn)}.brief[open]>summary .sum{display:none}
+.brief .intro{margin:6px 0 8px}.brief .note{margin:0 0 4px}
+/* Medal ladder: where a score sits against the house controller, silver and gold. */
+.ladder{order:5;position:relative;flex:1 1 100%;min-width:0;padding:18px 0 34px}
+.ladder .you{position:absolute;top:0;transform:translateX(-50%);font:700 11px var(--data);color:#fff;white-space:nowrap}.ladder .you.first{transform:none}.ladder .you.last{transform:translateX(-100%)}
+.ladder .lt{position:relative;height:8px;border-radius:4px;background:var(--board-line)}
+.ladder .seg{position:absolute;top:0;bottom:0}.ladder .seg.b{background:#9a6a3a}.ladder .seg.s{background:#8f9aa3}.ladder .seg.g{background:var(--accent)}
+.ladder .tk{position:absolute;top:30px;transform:translateX(-50%);font:600 10px/1.2 var(--body);color:var(--board-dim);text-transform:uppercase;letter-spacing:.05em;white-space:nowrap;text-align:center}
+.ladder .tk b{display:block;font:700 11px var(--data);color:var(--board-ink);letter-spacing:0}
+.ladder .mk{position:absolute;top:-5px;width:4px;height:18px;margin-left:-2px;border-radius:2px;background:#fff;box-shadow:0 0 0 2px var(--board)}
+.ladder .tk.first{transform:none}.ladder .tk.last{transform:translateX(-100%)}
+.result .ladder{order:0;padding-bottom:36px;max-width:720px}.result .ladder .you{color:var(--ink)}.result .ladder .lt{background:var(--line)}.result .ladder .tk{color:var(--muted)}.result .ladder .tk b{color:var(--ink)}.result .ladder .mk{background:var(--ink);box-shadow:0 0 0 2px var(--surface)}
+.medal{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+.medal .disc{width:58px;height:58px;border-radius:50%;display:grid;place-items:center;font:700 12px/1.05 var(--display);text-align:center;padding:4px;text-transform:uppercase;letter-spacing:.04em;border:3px solid var(--line);color:var(--muted);background:var(--bg);flex:0 0 auto}
+.medal .disc.m1{background:#c58a52;border-color:#8a5a2b;color:#2b1a0b}.medal .disc.m2{background:#cfd6db;border-color:#7d8891;color:#1d272e}.medal .disc.m3{background:var(--accent);border-color:#a37a00;color:var(--accent-ink)}
+.medal .mt{display:flex;flex-direction:column;gap:2px;min-width:0;flex:1 1 220px}
+button.go.risky{background:transparent;color:var(--accent);border:2px solid var(--accent)}
+/* Phone: one area at a time, chosen from a bar at the bottom of the screen. */
+.tabs{display:none}
+@media (max-width:760px){
+.tabs{display:flex;position:fixed;left:0;right:0;bottom:0;z-index:30;gap:6px;background:var(--board);border-top:1px solid var(--board-line);padding:6px max(8px,env(safe-area-inset-left,0px)) calc(6px + env(safe-area-inset-bottom,0px))}
+.tabs button{flex:1;min-height:48px;background:transparent;color:var(--board-ink);border-color:var(--board-line);font-weight:600}
+.tabs button.on{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+.tabs .n{display:inline-block;min-width:20px;margin-left:6px;padding:0 5px;border-radius:10px;background:var(--bad);color:#fff;font:700 12px/20px var(--data)}
+body{padding-bottom:calc(84px + env(safe-area-inset-bottom,0px))}
+.desk,.desk.mapmode{grid-template-columns:minmax(0,1fr);grid-template-areas:none}.desk .a-board,.desk .a-tl,.desk .a-ed{grid-area:auto}
+.desk[data-tab=board] .a-tl,.desk[data-tab=board] .a-ed,.desk[data-tab=ed] .a-board,.desk[data-tab=ed] .a-tl,.desk[data-tab=tl] .a-board,.desk[data-tab=tl] .a-ed{display:none}
+.hdr{gap:8px 16px}.hdr h1{font-size:26px}.hdr .ctl{flex:1 1 100%}.hdr .ctl button.go{margin-left:auto}}
+@media (max-width:520px){.desk .board .hd,.desk .board .row{grid-template-columns:3.3em 4.3em minmax(0,1fr) 2.3em 2.6em 6.8em;gap:5px;font-size:12px}.desk .board .hd{letter-spacing:.02em;font-size:10px}.board .cls{display:none}}
+/* Touch screens: every control at least 44 px tall. */
+@media (pointer:coarse){button,select{min-height:44px}.chip{min-height:44px;min-width:50px}.step button{min-width:44px}
+.board .row{min-height:44px}.tl .trk[data-row=stand]{height:48px}.tl .r.thin .trk{height:34px}.tl .r.thin .blk{line-height:28px;font-size:11px}.tl .r.none .trk .blk{height:40px!important}
+.map .scrub input{min-height:44px}.alert .hit button{min-height:44px}}
 </style>
 </head>
 <body>
@@ -160,19 +202,22 @@ details{font-size:14px}summary{cursor:pointer;font-weight:600}details ul{margin:
   <header class="hdr">
     <h1>Morning Wave</h1>
     <select id="scn" aria-label="Shift"></select>
-    <div class="score" id="score"></div>
+    <div class="score" id="score"></div><div class="ladder" id="ladder"></div>
     <div class="grow"></div>
     <div class="ctl"><button id="undo" disabled title="Undo (Ctrl+Z)">Undo</button><button id="reroll" hidden title="Swaps in a different set of flights at this shift. Your plan for this wave is not kept.">Deal a new wave</button><button id="clear" title="Removes every stand, gate and hold. Undo brings them back.">Clear plan</button><button id="house" title="Replaces your plan with the house controller's. Undo brings yours back.">Use the house plan</button><button id="run" class="go">Start the shift</button></div>
   </header>
-  <p class="intro">Get every departure off the apron. Each bar is one flight on its stand, labelled with its gate; the dark end is when it needs a turnaround crew. Red marks a problem: select the flight and fix it yourself (or ask for a hint), drag the bar, or use the arrow keys (up and down change stand or gate, left and right change time). Then start the shift and handle what goes wrong.</p>
+  <details class="brief" id="brief" open><summary>Briefing <span class="sum" id="bsum"></span></summary>
+  <p class="intro">Get every departure off the apron. Each bar is one flight on its stand, labelled with its gate; the dark end is when it needs a turnaround crew. Red, striped bars with a ! mark a problem: select the flight and fix it yourself (or ask for a hint), drag the bar, or use the arrow keys (up and down change stand or gate, left and right change time). Then start the shift and handle what goes wrong.</p>
   <div class="note" id="note" hidden></div>
+  </details>
   <div class="alert" id="alert" hidden></div>
   <div id="result"></div>
-  <div class="desk">
+  <div class="desk" data-tab="board">
     <div class="col a-board"><div class="board" id="board"></div><div class="panel" id="logp" hidden><h2>Shift log</h2><ul class="log" id="log"></ul></div></div>
-    <div class="panel a-tl"><div class="vt"><h2>Stand plan</h2><div class="ctl" role="group" aria-label="View"><button data-map="0" id="vt0" class="on" aria-pressed="true">Timeline</button><button data-map="1" id="vt1" aria-pressed="false">Apron map</button></div></div><div class="key" id="tlkey"><span><i style="background:var(--blk-ok)"></i>stand time</span><span><i style="background:color-mix(in srgb,var(--ink) 30%,var(--blk-ok))"></i>turnaround crew</span><span><i style="background:var(--blk-bad)"></i>problem</span><span><b>S M L</b> aircraft size, after the flight number; rows show the biggest size each stand or gate takes</span><span><i style="background:repeating-linear-gradient(135deg,var(--shut) 0 4px,var(--bad) 4px 6px)"></i>closed</span></div><div class="tl-scroll"><div class="tl" id="tl"></div></div></div>
+    <div class="panel a-tl"><div class="vt"><h2>Stand plan</h2><div class="ctl" role="group" aria-label="View"><button data-map="0" id="vt0" class="on" aria-pressed="true">Timeline</button><button data-map="1" id="vt1" aria-pressed="false">Apron map</button></div></div><div class="key" id="tlkey"><span><i style="background:var(--blk-ok)"></i>stand time</span><span><i style="background:color-mix(in srgb,var(--ink) 30%,var(--blk-ok))"></i>turnaround crew</span><span><i class="kbad"></i>problem (striped, marked !)</span><span><b>S M L</b> aircraft size, after the flight number; rows show the biggest size each stand or gate takes</span><span><i style="background:repeating-linear-gradient(135deg,var(--shut) 0 4px,var(--bad) 4px 6px)"></i>closed</span></div><div class="tl-scroll"><div class="tl" id="tl"></div></div></div>
     <div class="col a-ed"><div class="panel" id="editor"></div><div class="panel"><details id="how"><summary>Rules and scoring</summary><ul id="rules"></ul></details></div></div>
   </div>
+  <nav class="tabs" id="tabs" aria-label="Show"><button data-tab="board">Board<span class="n" id="tabn" hidden></span></button><button data-tab="ed">Flight</button><button data-tab="tl">Stand plan</button></nav>
 </div>
 <script>
 // Morning Wave core rules. Pure functions, no DOM. Shared by the game and the tests.
@@ -582,9 +627,11 @@ function load(n){
     if(!lvl)sc.flights.forEach((f,i)=>plan[f.id]={stand:SHEET.stand[i]||null,gate:SHEET.gate[i]||null,desks:SHEET.desks[i],delay:SHEET.delay[i]||0,auto:false});}
   hist=[];hints=store.get('mw-hints-'+sc.id)||0;
   sel=sc.flights[0].id;mapT=null;result=null;soln=null;view='mine';tg=store.get('mw-tg5-'+sc.id);
-  const ne=sc.events.length,f0=sc.flights[0],notes=(lvl?sc.notes:[`Loaded with the plan from your spreadsheet so far. Red marks a problem. Stands open at 07:00, but the first flight needs its stand from ${hhmm(f0.dep-standBefore(f0))}.`])
+  const ne=sc.events.length,f0=sc.flights[0],notes=(lvl?sc.notes:[`Loaded with a first-draft plan, mistakes included. Red marks a problem. Stands open at 07:00, but the first flight needs its stand from ${hhmm(f0.dep-standBefore(f0))}.`])
     .concat([`${ne} disruption${ne>1?'s':''} will be announced during the shift. Each one pauses the clock for ${decideSecs()} seconds while you re-plan.`]);
   $('note').hidden=false;$('note').innerHTML=(lvl?'<b>Notices for shift '+lvl+'.</b> ':'')+notes.map(esc).join(' ');
+  $('bsum').textContent=`${lvl?'Shift '+lvl:'Training day'} · ${ne} disruption${ne>1?'s':''}, ${decideSecs()} s to re-plan each${lvl&&sc.notes.length?' · '+sc.notes.length+' notice'+(sc.notes.length>1?'s':''):''}`;
+  briefState=null;
   $('house').hidden=!!lvl;$('reroll').hidden=!lvl;options();render();
   if(!tg)setTimeout(()=>{const id=sc.id,t=Core.targets(sc);store.set('mw-tg5-'+id,t);if(sc.id!==id)return;
     // A wave where even the solver cannot beat the house by 20 points is no test: deal another.
@@ -640,9 +687,20 @@ function renderScore(){
   let s,label;
   if(result){s=result.score;label='Final score'}
   else if(run){s=Object.values(run.frozen).reduce((a,z)=>a+z.points,0)-hints*HINT;label='Score so far'}
-  else{s=ev.score-hints*HINT;label='Plan score if nothing goes wrong'}
-  const t=v=>tg?num(v):'…',gone=run?Object.values(run.frozen).filter(z=>z.ok).length:ev.departed;
-  $('score').innerHTML=`<div><b>${num(s)}</b><span>${label}</span></div><div><b>${t(tg&&tg.house)}</b><span>House controller</span></div><div><b>${t(tg&&tg.silver)}</b><span>Silver · clears shift</span></div><div><b>${t(tg&&tg.gold)}</b><span>Gold</span></div><div><b>${result?result.departed:gone}/${ev.total}</b><span>${run||result?'Departed':'Set to depart'}</span></div>`;
+  else{s=ev.score-hints*HINT;label='Projected · before disruptions'}
+  const gone=run?Object.values(run.frozen).filter(z=>z.ok).length:ev.departed;
+  $('score').innerHTML=`<div><b>${num(s)}</b><span>${label}</span></div><div><b>${result?result.departed:gone}/${ev.total}</b><span>${run||result?'Departed':'Set to depart'}</span></div>`;
+  $('ladder').innerHTML=ladder(s,!run&&!result,result?'Final':run?'So far':'Projected');
+}
+// The medal ladder: the house controller's score (beat it for bronze), silver (clears the shift) and gold, with a marker for score s.
+// A score far below the house controller is pinned to the left end, so the medal steps stay readable.
+function ladder(s,proj,word){
+  if(!tg)return '<div class="lt"></div>';
+  const span=Math.max(40,tg.gold-tg.house),lo=tg.house-span*.6,hi=tg.gold+span*.25,x=v=>Math.max(0,Math.min(100,(v-lo)/(hi-lo)*100));
+  const seg=(a,b,c)=>`<i class="seg ${c}" style="left:${x(a)}%;width:${x(b)-x(a)}%"></i>`;
+  const tk=(v,n,cls)=>`<span class="tk ${cls||''}" style="left:${x(v)}%"><b>${num(v)}</b>${n}</span>`;
+  const m=MED[medal(s)]||'No medal',pin=s<lo?' (off the scale)':'';
+  return `<div class="lt" role="img" aria-label="${proj?'Projected ':''}score ${num(s)}${pin}: ${m}${proj?' pace':''}. House controller ${num(tg.house)}, silver ${num(tg.silver)}, gold ${num(tg.gold)}.">${seg(tg.house,tg.silver,'b')}${seg(tg.silver,tg.gold,'s')}${seg(tg.gold,hi,'g')}<i class="mk" style="left:${x(s)}%" title="${num(s)}"></i></div><span class="you${x(s)<8?' first':x(s)>92?' last':''}" style="left:${x(s)}%">${pin?'◂ ':''}${word} ${num(s)}</span>${tk(tg.house,'House · bronze above')}${tk(tg.silver,'Silver')}${tk(tg.gold,'Gold')}`;
 }
 function probe(f,kind,id){const tmp=clone(P());tmp[f.id][kind]=id;const K=kind[0].toUpperCase()+kind.slice(1)+' '+id;return evaluate(known,tmp).flights[f.id].issues.filter(x=>x.startsWith(K))}
 // Quick fixes: single changes to this flight that clear its problems without breaking another flight, best first.
@@ -717,7 +775,12 @@ function confirmTap(b,ask){const t=performance.now();if(armed&&armed.id===b.id&&
   armed={id:b.id,until:t+3000,orig:b.textContent};b.textContent=ask;b.classList.add('arm');
   setTimeout(()=>{if(!armed||armed.id!==b.id||performance.now()<armed.until)return;const a=armed;armed=null;
     if(a.id==='abandon')renderBar();else{const x=$(a.id);if(x){x.textContent=a.orig;x.classList.remove('arm')}}},3050);return false}
-let showFix=null;
+let showFix=null,briefState=null;
+// Phone layout: the board, the flight editor and the stand plan each get the whole screen, picked from the bar at the bottom.
+const narrow=matchMedia('(max-width:760px)');
+function showTab(t){const d=document.querySelector('.desk');if(d.dataset.tab===t)return;d.dataset.tab=t;
+  document.querySelectorAll('#tabs button').forEach(b=>{b.classList.toggle('on',b.dataset.tab===t);b.setAttribute('aria-pressed',b.dataset.tab===t)});
+  if(narrow.matches){const y=d.getBoundingClientRect().top;const a=$('alert');const off=a&&!a.hidden?a.offsetHeight+8:0;if(y<off)window.scrollBy(0,y-off)}}
 // Quick fixes stay hidden until the player asks for a hint on this flight.
 function fixHtml(f,fz){
   if(fz||result||!ev.flights[f.id].issues.length){fixes=[];return''}
@@ -735,11 +798,11 @@ function chart(load,cap,peak,what){
 function bar(f,kind,w,PL,FR,top){
   const r=ev.flights[f.id],fz=FR[f.id],L=lockOf(f.id),span=w[1]-w[0];
   const bad=!fz&&(kind==='gate'?r.issues.some(i=>i.startsWith('Gate ')):r.issues.length>0);
-  let label=esc(f.id)+(f.high&&kind==='stand'?'★':'')+(kind==='stand'?` <b class="sz">${f.cls}</b>`:''),crew='';
+  let label=(bad?'<i class="warn" aria-hidden="true">!</i>':'')+esc(f.id)+(f.high&&kind==='stand'?'★':'')+(kind==='stand'?` <b class="sz">${f.cls}</b>`:''),crew='';
   if(kind==='stand'){label+=`<small>${PL[f.id].gate?'gate '+PL[f.id].gate:'no gate'}</small>`;
     if(known.teams){const a=r.dep-f.svc,short=r.issues.some(i=>i.includes('turnaround crew'));
       crew=`<i class="crew${short?' short':''}" style="left:${((a-w[0])/span*100).toFixed(2)}%;width:${(f.svc/span*100).toFixed(2)}%"></i>`}}
-  const tip=`${f.id} ${f.dest} · ${kind} ${hhmm(w[0])}–${hhmm(w[1])} · departs ${hhmm(r.dep)}${kind==='stand'&&known.teams?` · crew ${hhmm(r.dep-f.svc)}–${hhmm(r.dep)}`:''}${kind==='gate'?' · gate closes '+hhmm(r.dep-R.gateClose):''}${bad?' · '+r.issues.join('; '):''} · drag to move`;
+  const tip=`${f.id} ${f.dest} · ${kind} ${hhmm(w[0])}–${hhmm(w[1])} · departs ${hhmm(r.dep)}${kind==='stand'&&known.teams?` · crew ${hhmm(r.dep-f.svc)}–${hhmm(r.dep)}`:''}${kind==='gate'?' · gate closes '+hhmm(r.dep-R.gateClose):''}${bad?' · problem: '+r.issues.join('; '):''} · drag to move`;
   return `<button class="blk${bad?' bad':''}${f.id===sel?' sel':''}${fz?' gone':L.state!=='free'?' locked':''}" data-f="${f.id}" data-k="${kind}" style="left:${pc(w[0])};width:calc(${pc(w[1])} - ${pc(w[0])})${top!==undefined?`;top:${top}px;bottom:auto;height:34px`:''}" title="${esc(tip)}">${crew}<span>${label}</span></button>`;
 }
 function renderTL(){
@@ -748,7 +811,7 @@ function renderTL(){
   if(mapView){$('tl').innerHTML=renderMap();return}
   const PL=VP(),FR=FRZ()||{};
   const row=(kind,x,thin)=>{const blks=known.flights.filter(f=>PL[f.id][kind]===x.id).map(f=>bar(f,kind,ev.win[f.id][kind],PL,FR)).join('');
-    const shuts=(x.shuts||[]).map(c=>`<div class="shut hatch" title="Closed ${hhmm(c[0])}–${hhmm(c[1])}" style="left:${pc(c[0])};width:calc(${pc(c[1])} - ${pc(c[0])})"></div>`).join('');
+    const shuts=(x.shuts||[]).map(c=>`<div class="shut hatch" title="Closed ${hhmm(c[0])}–${hhmm(c[1])}" style="left:${pc(c[0])};width:calc(${pc(c[1])} - ${pc(c[0])})">${thin?'':'<b>closed</b>'}</div>`).join('');
     return `<div class="r${thin?' thin':''}"><div class="lab"><b>${x.id}</b> ${x.cls}</div><div class="trk" data-row="${kind}" data-v="${x.id}"><div class="shut" style="left:0;width:${pc(x.from)}"></div><div class="shut" style="left:${pc(x.to)};right:0"></div>${shuts}${blks}</div></div>`};
   // Flights with no stand yet: stacked in lanes on their own row, ready to drag onto a stand.
   const loose=known.flights.filter(f=>!PL[f.id].stand).map(f=>({f,w:ev.win[f.id].stand})).sort((a,b)=>a.w[0]-b.w[0]),lanes=[];
@@ -820,7 +883,9 @@ function renderBar(){
   b.hidden=false;
   if(run.paused){const left=Math.max(0,Math.ceil((run.deadline-performance.now())/1000)),e=run.paused;
     b.className='alert hot';
-    b.innerHTML=`<div class="a-t"><b>Disruption ${hhmm(e.at)}</b> ${esc(describe(e,sc))}</div><div class="a-c"><span class="secs" id="secs">${left} s</span><div class="bar"><i id="barfill" style="width:${left/decideSecs()*100}%"></i></div><button id="resume" class="go">Resume shift</button></div>`;
+    const hit=(run.hit||[]).map(id=>{const fixed=ev.flights[id]&&ev.flights[id].ok;return `<button data-f="${id}" class="${fixed?'done':''}${id===sel?' cur':''}" aria-pressed="${id===sel}">${fixed?'✓ ':'! '}${id}</button>`}).join('');
+    const left2=(run.hit||[]).filter(id=>ev.flights[id]&&!ev.flights[id].ok).length;
+    b.innerHTML=`<div class="a-t"><b>Disruption ${hhmm(e.at)}</b> ${esc(describe(e,sc))}${hit?`<div class="hit"><span>${left2?`Flights hit (${left2} still to fix):`:'Flights hit: all fixed.'}</span>${hit}</div>`:'<div class="hit"><span>No flight in your plan is hit by this.</span></div>'}</div><div class="a-c"><span class="secs" id="secs">${left} s</span><div class="bar"><i id="barfill" style="width:${left/decideSecs()*100}%"></i></div><button id="resume" class="go">Resume shift</button></div>`;
   }else{b.className='alert';
     b.innerHTML=`<div class="a-t"><b id="clock">${hhmm(Math.floor(run.c))}</b> Shift running. You can re-plan any flight that is not yet on stand. Disruptions pause the clock.</div><div class="a-c"><button id="fast">${run.speed>1?'Normal speed':'Fast forward ×4'}</button><button id="abandon"${armed&&armed.id==='abandon'?' class="arm"':''}>${armed&&armed.id==='abandon'?'Tap again to end':'End shift without scoring'}</button></div>`;}
 }
@@ -849,7 +914,7 @@ function debrief(){
   if(!lvl)line=m?`${MED[m]} on the brief. Shift 1 is open.`:`The house controller scored ${num(tg.house)}. Beat it for bronze.`;
   else if(m>=2)line=`${MED[m]}. Shift ${lvl} cleared${m<3?`, ${num(tg.gold-r.score)} short of gold`:''}. Shift ${lvl+1} adds: ${Core.twist(lvl+1)}.`;
   else line=`${m?'Bronze: you beat the house controller, but ':'Not cleared: '}silver is ${num(tg.silver-r.score)} points away.`;
-  return `<div class="panel result"><h2>Shift debrief</h2><div class="big">${num(r.score)} points</div><div>${line}</div>
+  return `<div class="panel result"><h2>Shift debrief</h2><div class="medal"><div class="disc m${m}">${MED[m]||'No medal'}</div><div class="mt"><div class="big">${num(r.score)} points</div><div>${line}</div></div></div><div class="ladder">${ladder(r.score,false,'You')}</div>
   <div>${r.departed} of ${r.total} flights left, ${r.onTime} on time, ${r.total-r.departed} cancelled, ${r.delayMin} minutes of delay${r.bonus?`, spare-desk bonus ${r.bonus}`:''}${r.hints?`, ${r.hints} hint${r.hints>1?"s":""} (−${r.hints*HINT})`:''}. The house controller, facing the same disruptions, scored ${num(tg.house)}.</div>
   ${codes?`<div><b>Delay by cause</b> (IATA delay codes, as an ops log records them)<ul class="dl">${codes}</ul></div>`:''}
   ${loss.length?`<div><b>Where the points went</b><ul class="dl">${loss.map(x=>`<li><b>${x.f.id}</b> −${x.lost}: ${esc(x.why)}</li>`).join('')}</ul></div>`:''}
@@ -890,20 +955,28 @@ function render(){
   ev=evaluate(known,VP());
   renderScore();renderBoard();renderEditor();renderTL();renderResult();renderLog();renderBar();
   $('run').hidden=!!run;$('run').disabled=!tg;$('scn').disabled=!!run;
-  for(const id of ['clear','house','reroll'])$(id).disabled=!!run;
+  const nBad=known.flights.filter(f=>!(FRZ()||{})[f.id]&&!ev.flights[f.id].ok).length;
+  if(!(armed&&armed.id==='run')){$('run').textContent=nBad&&!result?`Start with ${nBad} problem${nBad>1?'s':''}`:'Start the shift';$('run').classList.toggle('risky',!!nBad&&!result)}
+  $('tabn').hidden=!nBad;$('tabn').textContent=nBad;
+  const bs=run?'run':result?'result':'plan';if(bs!==briefState){briefState=bs;$('brief').open=bs==='plan'&&!store.get('mw-brief-'+sc.id)}
+  for(const id of ['clear','house','reroll'])$(id).disabled=!!run;$('clear').hidden=!!run;if(!lvl)$('house').hidden=!!run;
   $('undo').disabled=!hist.length||!!result;
 }
 
 // The live shift.
 function startRun(){
-  if(run||!tg)return;
+  if(run||!tg)return;store.set('mw-brief-'+sc.id,1);
   run={c:T0,plan:clone(plan),next:0,paused:null,deadline:0,frozen:{},log:[{t:T0,s:'Shift started.'}],speed:1,last:performance.now()};hist=[];
   result=null;soln=null;view='mine';render();requestAnimationFrame(tick);
 }
 function fire(e){
-  run.c=e.at;run.paused=e;run.deadline=performance.now()+decideSecs()*1000;run.next++;
+  // Which flights this disruption breaks: those with a problem now that had none just before it.
+  const pre=evaluate(scenarioAt(sc,e.at-1e-6),run.plan),post=evaluate(scenarioAt(sc,e.at),run.plan);
+  const hit=sc.flights.filter(f=>!run.frozen[f.id]&&(f.id===e.flight||(pre.flights[f.id].ok&&!post.flights[f.id].ok))).map(f=>f.id);
+  run.c=e.at;run.paused=e;run.hit=hit;run.deadline=performance.now()+decideSecs()*1000;run.next++;
   run.log.push({t:e.at,s:describe(e,sc),k:'ev'});
-  if(e.flight)sel=e.flight;
+  if(e.flight)sel=e.flight;else if(hit.length)sel=hit[0];
+  if(hit.length)showTab('ed');
   autoDesks(run.plan);sugMsg='';
   render();
 }
@@ -986,7 +1059,8 @@ document.addEventListener('click',e=>{
   if(d.map!==undefined){mapView=d.map==='1';renderTL()}
   else if(d.jump){mapT=+d.jump;renderTL()}
   else if(d.q){if(sel!==d.q)sugMsg='';sel=d.q;selKind='stand';if(!run&&!result){const w=ev.win[sel].stand;mapT=Math.max(T0,Math.round(w[0]/5)*5)}render()}
-  else if(d.f){if(sel!==d.f)sugMsg='';sel=d.f;selKind=d.k==='gate'?'gate':'stand';render()}
+  else if(d.tab)showTab(d.tab);
+  else if(d.f){if(sel!==d.f)sugMsg='';sel=d.f;selKind=d.k==='gate'?'gate':'stand';if(b.closest('#board,#alert'))showTab('ed');render()}
   else if(d.set){selKind=d.set;set(sel,{[d.set]:p[d.set]===d.v?null:d.v})}
   else if(d.desk)set(sel,{desks:p.desks+ +d.desk});
   else if(d.auto)set(sel,{auto:p.auto===false});
@@ -1007,7 +1081,7 @@ document.addEventListener('click',e=>{
   else if(d.view){view=d.view;render()}
   else if(b.id==='hint'){showFix=sel;renderEditor()}
   else if(d.fix){const x=fixes[+d.fix];if(x){if(x.hint)setHints(hints+1);set(sel,x.patch)}}
-  else if(b.id==='run')startRun();
+  else if(b.id==='run'){if(b.classList.contains('risky')&&!confirmTap(b,'Tap again to start anyway'))return;startRun()}
   else if(b.id==='resume')resume(false);
   else if(b.id==='fast'){run.speed=run.speed>1?1:4;renderBar()}
   else if(b.id==='abandon'){if(confirmTap(b,'Tap again to end')){run=null;result=null;render()}}
@@ -1042,6 +1116,7 @@ $('rules').innerHTML=[`Aircraft classes run S, M, L. A bigger stand or gate take
 `Desks are set automatically to the fewest that clear each flight in time (Auto). Press − or + to set them yourself, or Auto to hand them back. Undo (Ctrl+Z) steps back one change. On a flight with a problem, Show a hint lists changes that clear its problems without breaking another flight, best score first. Single changes are free; the full re-plan of the flight (stand, gate and hold together) is a hint and costs ${HINT} points.`,
 `Keyboard: select a flight, then Up and Down move it to the previous or next stand (or gate, if you clicked its gate bar), and Left and Right change its delay by a minute (five with Shift).`,
 `Each bar on the stand plan is one flight, labelled with its gate; its dark end is when it needs a turnaround crew. Drag a bar sideways to change the delay, or up and down onto another stand (or a gate bar onto another gate). Flights with no stand wait on the None row.`].map(x=>'<li>'+x+'</li>').join('');
+document.querySelector('#tabs [data-tab=board]').classList.add('on');
 load(Math.min(progress+1,store.get('mw-last')||0)||0);
 })();
 </script>
