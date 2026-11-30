@@ -17,7 +17,7 @@ Open the game and pick **Training day (the brief)** from the **Shift** menu at t
 ## Fixing a flight, step by step
 
 1. **Click a flight** on the departures board. It turns yellow, and its details appear in the flight editor.
-2. **Read the red lines** at the bottom of the editor. They say exactly what is wrong, for example "Stand S2 clashes with AL305".
+2. **Read the red lines** at the bottom of the editor. Each says what is wrong and what to do about it, for example "Stand S2 clashes with AL305. Move this flight or AL305, or hold one of them."
 3. **Pick a stand.** Click one of the stand buttons. Grey buttons are too small for this aircraft. Buttons with a red dashed edge would clash with another flight.
 4. **Pick a gate** the same way.
 5. **Desks are set for you.** With **Auto** on (the default), each flight gets the fewest desks that clear its passengers in time, and the number updates when you change its delay. Press **−** or **+** to set it yourself; press **Auto** again to hand it back.
@@ -65,12 +65,12 @@ Press **Replan this shift** in the debrief to go back to your plan and try the s
 
 | Button | What it does |
 | --- | --- |
-| **Show house plan** | Training day only. Fills in the house planner's plan so you can see what you are trying to beat |
-| **New wave** | Deals a different set of flights at the same shift. Use it if you are stuck or want fresh practice |
+| **Use the house plan** | Training day only. Replaces your plan with the house planner's so you can see what you are trying to beat. **Undo** brings yours back |
+| **Deal a new wave** | Deals a different set of flights at the same shift. Your plan for the old wave is not kept, so it asks for a second tap within 3 seconds |
 | **Undo** | Steps back one change. Also **Ctrl + Z** (Windows) or **Cmd + Z** (Mac) |
 | **Suggest a fix** | Shown on a flight with a problem. Re-plans that flight only. Costs 10 points each |
 | **Clear plan** | Empties every setting on this wave so you can start again |
-| **Abandon shift** | During a shift, stops it and takes you back to planning |
+| **End shift without scoring** | During a shift, stops it and takes you back to planning. It asks for a second tap within 3 seconds |
 | **Rules and scoring** | Opens the full rules at the bottom of the page |
 
 Your plan saves itself as you go. You can close the browser and come back to it.

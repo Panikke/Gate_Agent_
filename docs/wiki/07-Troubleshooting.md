@@ -7,7 +7,7 @@
 | The letters look plain and different from the screenshots | You are offline, so the fonts could not load. The game works the same |
 | My progress has gone | You may be in a private or incognito window, which forgets everything when closed, or in a different browser. Open the game in a normal window of the browser you used before |
 | **Start the shift** is greyed out | The game is still working out the medal targets for this wave. Wait two or three seconds |
-| Everything is red after **New wave** | That is expected: a new wave starts with nothing assigned |
+| Everything is red after **Deal a new wave** | That is expected: a new wave starts with nothing assigned |
 | A bar will not drag up or down | Its aircraft is already on stand, so it can only be held with more delay (dragged right) |
 | The timeline is cut off at the right | Scroll sideways inside the timeline panel, or make the browser window wider |
 

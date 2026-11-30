@@ -32,4 +32,4 @@ Silver is always at least 40 points above the house controller, unless gold itse
 
 ## Getting stuck
 
-Press **New wave** for a different set of flights at the same shift. Your best medal for the shift is kept.
+Press **Deal a new wave** for a different set of flights at the same shift. Your best medal for the shift is kept.
