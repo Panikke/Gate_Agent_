@@ -166,11 +166,11 @@ function evaluate(sc, plan) {
     const r = res[f.id];
     for (const [kind, list] of [['stand', sc.stands], ['gate', sc.gates]]) {
       const Kind = kind[0].toUpperCase() + kind.slice(1), id = r[kind], w = win[f.id][kind];
-      if (!id) { r.issues.push('No ' + kind + ' assigned'); continue; }
+      if (!id) { r.issues.push('No ' + kind + ' yet'); continue; }
       const fac = list.find(x => x.id === id);
-      if (CLS[fac.cls] < CLS[f.cls]) r.issues.push(Kind + ' ' + id + ' is too small (' + fac.cls + ' < ' + f.cls + ')');
-      if (w[0] < fac.from) r.issues.push(Kind + ' ' + id + ' not open until ' + hhmm(fac.from) + ', needed ' + hhmm(w[0]));
-      if (w[1] > fac.to) r.issues.push(Kind + ' ' + id + ' closes at ' + hhmm(fac.to));
+      if (CLS[fac.cls] < CLS[f.cls]) r.issues.push(Kind + ' ' + id + ' is too small for a class ' + f.cls + ' aircraft');
+      if (w[0] < fac.from) r.issues.push(Kind + ' ' + id + ' opens at ' + hhmm(fac.from) + ', but this flight needs it from ' + hhmm(w[0]));
+      if (w[1] > fac.to) r.issues.push(Kind + ' ' + id + ' closes at ' + hhmm(fac.to) + ', before this flight is done with it');
       const c = blockedBy(fac, w, win[f.id].stand[0]); if (c) r.issues.push(Kind + ' ' + id + ' closed ' + hhmm(c[0]) + ' to ' + hhmm(c[1]));
       for (const g of sc.flights) if (g.id !== f.id && res[g.id][kind] === id) {
         const v = win[g.id][kind]; if (w[0] < v[1] && v[0] < w[1]) r.issues.push(Kind + ' ' + id + ' clashes with ' + g.id);
@@ -179,11 +179,11 @@ function evaluate(sc, plan) {
     if (f.crew !== undefined && r.delay > f.crew) r.issues.push('Crew out of hours: can be held ' + f.crew + ' min at most');
     if (f.slotMax !== undefined && r.delay > f.slotMax) r.issues.push('Misses its ATC slot: must leave by ' + hhmm(f.dep + f.slotMax));
     if (!r.desks) r.issues.push('No check-in desks');
-    else if (r.ciEnd > r.close) r.issues.push('Check-in overruns close by ' + (r.ciEnd - r.close) + ' min');
-    else { for (let m = f.open; m < r.ciEnd; m++) if (overMin(m)) { r.issues.push('Desks over capacity at ' + hhmm(m)); break; } }
+    else if (r.ciEnd > r.close) r.issues.push('Check-in finishes ' + (r.ciEnd - r.close) + ' min after it closes');
+    else { for (let m = f.open; m < r.ciEnd; m++) if (overMin(m)) { r.issues.push('Too many desks in use at ' + hhmm(m)); break; } }
     if (sc.teams && r.stand && r.gate) for (let m = r.dep - f.svc; m < r.dep; m++) if (teamLoad[m] > sc.teams) {
       const busy = sc.flights.filter(g => g.id !== f.id && res[g.id].stand && res[g.id].gate && m >= res[g.id].dep - g.svc && m < res[g.id].dep).map(g => g.id);
-      r.issues.push(`At ${hhmm(m)}, ${busy.length + 1} flights need a turnaround crew but only ${sc.teams} are on duty (also ${busy.join(', ')})`); break; }
+      r.issues.push(`Needs a turnaround crew at ${hhmm(m)}, but all ${sc.teams} are busy (${busy.join(', ')})`); break; }
     r.ok = r.issues.length === 0;
     r.points = r.ok ? Math.max(0, (f.high ? RULES.ptsHigh : RULES.ptsNormal) - delayCost(f, r.delay)) : -failCost(f);
   }
