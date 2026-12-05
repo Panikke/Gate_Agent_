@@ -120,13 +120,15 @@ details{font-size:14px}summary{cursor:pointer;font-weight:600}details ul{margin:
 .hdr .score{display:flex;flex-wrap:wrap;gap:6px 20px;border:0;background:none;border-radius:0}
 .hdr .score div{border:0!important;padding:0}.hdr .score b{font-size:20px;color:#fff}.hdr .score div:first-child b{color:var(--board-ink)}.hdr .score span{color:var(--board-dim);font-size:10px}
 .intro{margin:0;color:var(--muted);font-size:14px;max-width:110ch}
-.desk{display:grid;grid-template-columns:clamp(290px,23vw,330px) minmax(0,1fr) clamp(300px,24vw,340px);grid-template-areas:"board tl ed";gap:14px;align-items:start}
+.desk{display:grid;grid-template-columns:clamp(330px,26vw,360px) minmax(0,1fr) clamp(290px,23vw,340px);grid-template-areas:"board tl ed";gap:14px;align-items:start}
 .desk .a-board{grid-area:board}.desk .a-tl{grid-area:tl}.desk .a-ed{grid-area:ed}
 .desk .board .hd,.desk .board .row{grid-template-columns:3.4em 4.4em minmax(0,1fr) 1.2em 2em 2em 5.6em;gap:5px}
-@media (max-width:1099px){.desk{grid-template-columns:minmax(0,1fr) 340px;grid-template-areas:"tl tl" "board ed"}}
+@media (max-width:1199px){.desk{grid-template-columns:minmax(0,1fr) 340px;grid-template-areas:"tl tl" "board ed"}}
 /* Laptop and up: the board and the flight editor stay in view while the page scrolls, each scrolling on its own if taller than the screen. */
-@media (min-width:1100px){.desk .a-board,.desk .a-ed{position:sticky;top:8px;max-height:calc(100vh - 16px);overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin}
-.desk .a-tl .tl{min-width:560px}}
+@media (min-width:1200px){.desk .a-board,.desk .a-ed{position:sticky;top:8px;max-height:calc(100vh - 16px);overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin}
+.desk .a-tl .tl{min-width:480px}}
+/* Laptop widths: drop the class column from the board (the timeline and editor show it) so destinations keep their room. */
+@media (min-width:1200px) and (max-width:1439px){.desk .board .cls{display:none}.desk .board .hd,.desk .board .row{grid-template-columns:3.4em 4.4em minmax(0,1fr) 2em 2em 5.6em}}
 .tl-scroll{container-type:inline-size}@container (max-width:760px){.tl .axis i.hh{display:none}}
 body:has(.alert:not([hidden])) .desk .a-board,body:has(.alert:not([hidden])) .desk .a-ed{top:var(--alert-h,96px);max-height:calc(100vh - var(--alert-h,96px) - 8px)}
 @media (max-width:760px){.desk{grid-template-columns:minmax(0,1fr);grid-template-areas:"tl" "ed" "board"}}
