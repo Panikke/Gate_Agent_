@@ -114,10 +114,15 @@ details{font-size:14px}summary{cursor:pointer;font-weight:600}details ul{margin:
 .hdr .score{display:flex;flex-wrap:wrap;gap:6px 20px;border:0;background:none;border-radius:0}
 .hdr .score div{border:0!important;padding:0}.hdr .score b{font-size:20px;color:#fff}.hdr .score div:first-child b{color:var(--board-ink)}.hdr .score span{color:var(--board-dim);font-size:10px}
 .intro{margin:0;color:var(--muted);font-size:14px;max-width:110ch}
-.desk{display:grid;grid-template-columns:330px minmax(0,1fr) 340px;grid-template-areas:"board tl ed";gap:14px;align-items:start}
+.desk{display:grid;grid-template-columns:clamp(290px,23vw,330px) minmax(0,1fr) clamp(300px,24vw,340px);grid-template-areas:"board tl ed";gap:14px;align-items:start}
 .desk .a-board{grid-area:board}.desk .a-tl{grid-area:tl}.desk .a-ed{grid-area:ed}
 .desk .board .hd,.desk .board .row{grid-template-columns:3.4em 4.4em minmax(0,1fr) 1.2em 2em 2em 5.6em;gap:5px}
-@media (max-width:1280px){.desk{grid-template-columns:minmax(0,1fr) 340px;grid-template-areas:"tl tl" "board ed"}}
+@media (max-width:1099px){.desk{grid-template-columns:minmax(0,1fr) 340px;grid-template-areas:"tl tl" "board ed"}}
+/* Laptop and up: the board and the flight editor stay in view while the page scrolls, each scrolling on its own if taller than the screen. */
+@media (min-width:1100px){.desk .a-board,.desk .a-ed{position:sticky;top:8px;max-height:calc(100vh - 16px);overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin}
+.desk .a-tl .tl{min-width:560px}}
+.tl-scroll{container-type:inline-size}@container (max-width:760px){.tl .axis i.hh{display:none}}
+body:has(.alert:not([hidden])) .desk .a-board,body:has(.alert:not([hidden])) .desk .a-ed{top:var(--alert-h,96px);max-height:calc(100vh - var(--alert-h,96px) - 8px)}
 @media (max-width:760px){.desk{grid-template-columns:minmax(0,1fr);grid-template-areas:"tl" "ed" "board"}}
 .tl .blk .crew{position:absolute;top:0;bottom:0;background:color-mix(in srgb,var(--ink) 30%,transparent);border-radius:0 2px 2px 0;pointer-events:none}
 .tl .blk .crew.short{background:var(--bad)}.tl .blk>span{position:relative}
@@ -443,7 +448,7 @@ function renderTL(){
   const loose=known.flights.filter(f=>!PL[f.id].stand).map(f=>({f,w:ev.win[f.id].stand})).sort((a,b)=>a.w[0]-b.w[0]),lanes=[];
   for(const x of loose){const l=lanes.find(l=>l[l.length-1].w[1]<=x.w[0]);l?l.push(x):lanes.push([x])}
   const none=lanes.length?`<div class="r none"><div class="lab"><b>None</b></div><div class="trk" data-row="stand" data-v="" style="height:${lanes.length*38+4}px">${lanes.map((l,i)=>l.map(x=>bar(x.f,'stand',x.w,PL,FR,3+i*38)).join('')).join('')}</div></div>`:'';
-  let ax='';for(let m=T0;m<T1;m+=30)ax+=`<i style="left:${pc(m)}">${hhmm(m)}</i>`;
+  let ax='';for(let m=T0;m<T1;m+=30)ax+=`<i class="${m%60?'hh':''}" style="left:${pc(m)}">${hhmm(m)}</i>`;
   const axis=`<div class="r"><div></div><div class="axis">${ax}</div></div>`;
   $('tl').innerHTML=`${axis}<div class="grp">Stands · held ${R.stand.S} min before departure (S), ${R.stand.M} (M) or ${R.stand.L} (L), to ${R.after} after</div>${none}${known.stands.map(x=>row('stand',x)).join('')}
   <div class="grp">Gates · held from ${R.gateBefore} min before to ${R.after} after · closes ${R.gateClose} min before</div>${known.gates.map(x=>row('gate',x,true)).join('')}
@@ -506,7 +511,7 @@ function renderLog(){
 function renderBar(){
   const b=$('alert');
   if(!run){b.hidden=true;return}
-  b.hidden=false;
+  b.hidden=false;requestAnimationFrame(()=>document.documentElement.style.setProperty('--alert-h',(b.offsetHeight+16)+'px'));
   if(run.paused){const left=Math.max(0,Math.ceil((run.deadline-performance.now())/1000)),e=run.paused;
     b.className='alert hot';
     const hit=(run.hit||[]).map(id=>{const fixed=ev.flights[id]&&ev.flights[id].ok;return `<button data-f="${id}" class="${fixed?'done':''}${id===sel?' cur':''}" aria-pressed="${id===sel}">${fixed?'✓ ':'! '}${id}</button>`}).join('');
@@ -584,14 +589,14 @@ function render(){
   const nBad=known.flights.filter(f=>!(FRZ()||{})[f.id]&&!ev.flights[f.id].ok).length;
   if(!(armed&&armed.id==='run')){$('run').textContent=nBad&&!result?`Start with ${nBad} problem${nBad>1?'s':''}`:'Start the shift';$('run').classList.toggle('risky',!!nBad&&!result)}
   $('tabn').hidden=!nBad;$('tabn').textContent=nBad;
-  const bs=run?'run':result?'result':'plan';if(bs!==briefState){briefState=bs;$('brief').open=bs==='plan'&&!store.get('mw-brief-'+sc.id)}
+  const bs=run?'run':result?'result':'plan';if(bs!==briefState){briefState=bs;$('brief').open=bs==='plan'&&!store.get('mw-brief-seen')}
   for(const id of ['clear','house','reroll'])$(id).disabled=!!run;$('clear').hidden=!!run;if(!lvl)$('house').hidden=!!run;
   $('undo').disabled=!hist.length||!!result;
 }
 
 // The live shift.
 function startRun(){
-  if(run||!tg)return;store.set('mw-brief-'+sc.id,1);
+  if(run||!tg)return;store.set('mw-brief-seen',1);
   run={c:T0,plan:clone(plan),next:0,paused:null,deadline:0,frozen:{},log:[{t:T0,s:'Shift started.'}],speed:1,last:performance.now()};hist=[];
   result=null;soln=null;view='mine';render();requestAnimationFrame(tick);
 }
@@ -743,6 +748,7 @@ $('rules').innerHTML=[`Aircraft classes run S, M, L. A bigger stand or gate take
 `Keyboard: select a flight, then Up and Down move it to the previous or next stand (or gate, if you clicked its gate bar), and Left and Right change its delay by a minute (five with Shift).`,
 `Each bar on the stand plan is one flight, labelled with its gate; its dark end is when it needs a turnaround crew. Drag a bar sideways to change the delay, or up and down onto another stand (or a gate bar onto another gate). Flights with no stand wait on the None row.`].map(x=>'<li>'+x+'</li>').join('');
 document.querySelector('#tabs [data-tab=board]').classList.add('on');
+$('brief').addEventListener('toggle',()=>{if(!$('brief').open)store.set('mw-brief-seen',1)});
 load(Math.min(progress+1,store.get('mw-last')||0)||0);
 })();
 </script>
