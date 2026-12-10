@@ -56,6 +56,12 @@ select{background:var(--surface);border:1px solid var(--line);border-radius:4px;
 .chip{font:13px var(--data);padding:4px 8px;min-height:34px;min-width:52px}
 .chip small{color:var(--muted);font-size:10px;margin-left:3px}
 .need{font-style:normal;color:var(--muted);font-size:13px;align-self:center}
+/* The editor's controls sit at the top and never move: lines whose text length changes reserve their space,
+   and problems, hints and lock messages appear below the controls rather than above them. */
+#editor .ed-h span{display:block;min-height:4.35em}
+#editor .ctls{display:flex;flex-direction:column;gap:10px}
+#editor .ctls .step em,#editor .ctls .chips em{flex-basis:100%;min-height:2.9em;line-height:1.45}
+#editor .status{display:flex;flex-direction:column;gap:10px;border-top:1px solid var(--line);padding-top:10px}
 .chip.on{background:var(--ink);color:var(--surface);border-color:var(--ink)}.chip.on small{color:inherit}
 .chip.clash:not(.on){border-color:var(--bad);color:var(--bad);border-style:dashed}
 .step{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
@@ -373,22 +379,26 @@ function renderEditor(){
   const lockMsg=fz?(fz.ok?`Departed ${hhmm(fz.dep)}${fz.delay?', '+fz.delay+' min late':''}, ${fz.points} points.`:`Cancelled: ${esc(fz.issues[0]||'')}.`)
     :L.state==='stand'?'Aircraft is on stand. You can only hold it (add delay).':L.desks?'Check-in has opened, so its desk count is fixed.':'';
   $('editor').innerHTML=`<div class="ed-h"><b>${f.id}</b><span>${esc(f.dest)} · departs ${hhmm(f.dep)}${p.delay?' → '+hhmm(r.dep):''} · ${f.pax} pax · class ${f.cls}${f.high?' · high priority ★':''}${f.late?' · inbound late':''}</span></div>
-  ${lockMsg?`<div class="lock">${lockMsg}</div>`:''}
-  ${fz?'':`<ul class="issues${r.issues.length?' clash':''}">${r.issues.length?r.issues.map(i=>'<li>'+esc(i)+'. <span class="todo">'+esc(todo(i,f))+'</span></li>').join(''):`<li class="fine">Good to go, worth ${r.points} points.</li>`}</ul>`}
-  ${fixHtml(f,fz)}
-  ${result&&soln?`<div class="cmp">You: ${facTxt(run0.plan[f.id])}${run0.frozen[f.id].ok?'':' (cancelled)'}<br>${MED[medal(soln.score)]||'Best'} plan: ${facTxt(soln.plan[f.id])}${solFrozen[f.id]&&!solFrozen[f.id].ok?' (cancelled)':''}</div>`:''}
+  <div class="ctls">
   <div class="fld"><span class="l">Stand</span><div class="chips">${chips('stand',known.stands)}<em class="need">held ${hhmm(w.stand[0])} to ${hhmm(w.stand[1])}</em></div></div>
   <div class="fld"><span class="l">Gate</span><div class="chips">${chips('gate',known.gates)}<em class="need">held ${hhmm(w.gate[0])} to ${hhmm(w.gate[1])} · gate closes ${hhmm(r.dep-R.gateClose)}</em></div></div>
   <div class="fld"><span class="l">Desks</span><div class="step"><button data-desk="-1" aria-label="Fewer desks" ${p.desks<=1||deskLock?'disabled':''}>−</button><b>${p.desks}</b><button data-desk="1" aria-label="More desks" ${p.desks>=R.maxDesks||deskLock?'disabled':''}>+</button><button class="chip${p.auto!==false?' on':''}" data-auto="1" ${deskLock?'disabled':''} aria-pressed="${p.auto!==false}" title="Automatic: the fewest desks that finish check-in in time">Auto</button><em>check-in ${hhmm(f.open)} to ${hhmm(r.ciEnd)}, closes ${hhmm(r.close)} · needs at least ${minDesks(known,f,p.delay)}</em></div></div>
   <div class="fld"><span class="l">Delay</span><div class="step"><button data-delay="-5" ${p.delay-1<L.minDelay||fz?'disabled':''}>−5</button><button data-delay="-1" ${p.delay-1<L.minDelay||fz?'disabled':''}>−1</button><b>+${p.delay}</b><button data-delay="1" ${p.delay>=R.maxDelay||fz?'disabled':''}>+1</button><button data-delay="5" ${p.delay>=R.maxDelay||fz?'disabled':''}>+5</button><em>first ${R.grace} min free, then ${f.high?R.delayHigh:R.delayNormal} pt${f.high?'s':''} a minute${p.delay>R.grace?` · costing ${Core.delayCost(f,p.delay)}`:''}${f.slotMax!==undefined?` · ATC slot: at most +${f.slotMax}`:''}${f.crew!==undefined?` · crew out of hours after +${f.crew}`:''}</em></div></div>
   ${known.teams?`<div class="fld"><span class="l">Crew</span><em class="need">needs a turnaround crew ${hhmm(r.dep-f.svc)} to ${hhmm(r.dep)} (its last ${f.svc} min) · ${known.teams} crews on duty; delay the flight to move this later</em></div>`:''}
+  </div>
+  <div class="status">
+  ${lockMsg?`<div class="lock">${lockMsg}</div>`:''}
+  ${fz?'':`<ul class="issues${r.issues.length?' clash':''}">${r.issues.length?r.issues.map(i=>'<li>'+esc(i)+'. <span class="todo">'+esc(todo(i,f))+'</span></li>').join(''):`<li class="fine">Good to go, worth ${r.points} points.</li>`}</ul>`}
+  ${fixHtml(f,fz)}
+  ${result&&soln?`<div class="cmp">You: ${facTxt(run0.plan[f.id])}${run0.frozen[f.id].ok?'':' (cancelled)'}<br>${MED[medal(soln.score)]||'Best'} plan: ${facTxt(soln.plan[f.id])}${solFrozen[f.id]&&!solFrozen[f.id].ok?' (cancelled)':''}</div>`:''}
+  </div>
 `;
 }
 // What to do about each problem, shown under it in the editor. The problem text itself stays a plain statement,
 // because it is also used in the shift log and the debrief, where the flight has already gone.
 function todo(i,f){let m;
-  if(/^No stand/.test(i))return 'Pick a stand below, or drag the bar onto a stand row.';
-  if(/^No gate/.test(i))return 'Pick a gate below.';
+  if(/^No stand/.test(i))return 'Pick a stand above, or drag the bar onto a stand row.';
+  if(/^No gate/.test(i))return 'Pick a gate above.';
   if(/too small/.test(i))return `Pick one marked ${f.cls}${f.cls==='L'?'':' or larger'}.`;
   if(/ opens at /.test(i))return 'Hold the flight, or pick one that is open earlier.';
   if(/ closes at /.test(i))return 'Pick another stand or gate.';
