@@ -285,7 +285,14 @@ const TWISTS = ['', 'a plain wave', 'short on check-in desks', 'turnaround crews
   'ATC departure slots', 'crews short of duty hours', 'bag offloads'];
 const LAST_TWIST = TWISTS.length - 1;
 const twist = n => n <= LAST_TWIST ? TWISTS[n] : 'everything at once, tighter each shift';
+// Dealing a wave includes a solvability check, so dealt waves are kept and handed out as copies.
+const dealt = new Map();
 function shift(n, roll) {
+  const key = n + '-' + (roll || 0);
+  if (!dealt.has(key)) dealt.set(key, deal(n, roll));
+  return JSON.parse(JSON.stringify(dealt.get(key)));
+}
+function deal(n, roll) {
   const r = rng('shift-' + n + '-' + (roll || 0)), ri = (a, b) => a + Math.floor(r() * (b - a + 1)), pick = a => a[Math.floor(r() * a.length)];
   const sc = JSON.parse(JSON.stringify(TRAINING)), x = Math.max(0, n - LAST_TWIST);
   sc.id = 'shift-' + n + '-' + (roll || 0); sc.name = 'Shift ' + n; sc.level = n; sc.notes = [];
@@ -317,6 +324,25 @@ function shift(n, roll) {
   }
   sc.flights.sort((p, q) => p.dep - q.dep);
   sc.events = makeEvents(sc, n <= 1 ? 1 : n <= 3 ? 2 : n <= LAST_TWIST ? 3 : 3 + Math.min(x, 2), rng('events-' + sc.id));
+  return solvable(sc);
+}
+
+// Every wave must be winnable: with good planning, and knowing what each disruption will do, every flight can
+// get away. A flight that no plan can place (no stand free within the delay limit, before or after the
+// disruptions) is taken off the wave, with its disruption and notice, before the player sees it.
+function solvable(sc) {
+  for (let round = 0; round < 4; round++) {
+    const drop = new Set();
+    for (const s of [scenarioAt(sc, -Infinity), scenarioAt(sc, Infinity)]) {
+      let e = evaluate(s, housePlan(s));
+      if (e.departed < e.total) e = evaluate(s, solve(s, 1500).plan);
+      for (const f of s.flights) if (!e.flights[f.id].ok) drop.add(f.id);
+    }
+    if (!drop.size) break;
+    sc.flights = sc.flights.filter(f => !drop.has(f.id));
+    sc.events = sc.events.filter(e => !drop.has(e.flight));
+    sc.notes = sc.notes.filter(t => ![...drop].some(id => t.includes(id)));
+  }
   return sc;
 }
 
@@ -599,7 +625,7 @@ function targets(sc, iters) {
   return { house, silver: house + Math.max(Math.round(gap / 2), Math.min(gap, 40)), gold };
 }
 
-const Core = { CLS, RULES, TRAINING, t, hhmm, shift, twist, evaluate, housePlan, minDesks, delayCost, targets, scenarioAt, describe, lockAt, liveHouse, solution,
+const Core = { CLS, RULES, TRAINING, t, hhmm, shift, twist, evaluate, housePlan, minDesks, delayCost, targets, scenarioAt, describe, lockAt, liveHouse, solution, solve,
   clearingPlan, changed, standBefore, closeBefore, failCost, maxDelayOf, decideSecs, budget, LAST_TWIST };
 
 
@@ -642,14 +668,14 @@ function load(n){
   if(!plan||sc.flights.some(f=>!plan[f.id])){plan=blank();
     if(!lvl)sc.flights.forEach((f,i)=>plan[f.id]={stand:SHEET.stand[i]||null,gate:SHEET.gate[i]||null,desks:SHEET.desks[i],delay:SHEET.delay[i]||0,auto:false});}
   hist=[];hints=store.get('mw-hints-'+sc.id)||0;
-  sel=sc.flights[0].id;mapT=null;result=null;soln=null;view='mine';tg=store.get('mw-tg5-'+sc.id);
+  sel=sc.flights[0].id;mapT=null;result=null;soln=null;view='mine';tg=store.get('mw-tg6-'+sc.id);
   const ne=sc.events.length,f0=sc.flights[0],notes=(lvl?sc.notes:[`Loaded with a first-draft plan, mistakes included. Red marks a problem. Stands open at 07:00, but the first flight needs its stand from ${hhmm(f0.dep-standBefore(f0))}.`])
     .concat([`${ne} disruption${ne>1?'s':''} will be announced during the shift. Each one pauses the clock for ${decideSecs()} seconds while you re-plan.`]);
   $('note').hidden=false;$('note').innerHTML=(lvl?'<b>Notices for shift '+lvl+'.</b> ':'')+notes.map(esc).join(' ');
   $('bsum').textContent=`${lvl?'Shift '+lvl:'Training day'} · ${ne} disruption${ne>1?'s':''}, ${decideSecs()} s to re-plan each${lvl&&sc.notes.length?' · '+sc.notes.length+' notice'+(sc.notes.length>1?'s':''):''}`;
   briefState=null;
   $('house').hidden=!!lvl;$('reroll').hidden=!lvl;options();render();
-  if(!tg)setTimeout(()=>{const id=sc.id,t=Core.targets(sc);store.set('mw-tg5-'+id,t);if(sc.id!==id)return;
+  if(!tg)setTimeout(()=>{const id=sc.id,t=Core.targets(sc);store.set('mw-tg6-'+id,t);if(sc.id!==id)return;
     // A wave where even the solver cannot beat the house by 20 points is no test: deal another.
     if(lvl&&t.gold-t.house<20&&(load.skips=(load.skips||0)+1)<6){rolls[lvl]=(rolls[lvl]||0)+1;store.set('mw-rolls',rolls);load(lvl);return}
     load.skips=0;tg=t;render()},30);

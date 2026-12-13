@@ -268,14 +268,14 @@ function load(n){
   if(!plan||sc.flights.some(f=>!plan[f.id])){plan=blank();
     if(!lvl)sc.flights.forEach((f,i)=>plan[f.id]={stand:SHEET.stand[i]||null,gate:SHEET.gate[i]||null,desks:SHEET.desks[i],delay:SHEET.delay[i]||0,auto:false});}
   hist=[];hints=store.get('mw-hints-'+sc.id)||0;
-  sel=sc.flights[0].id;mapT=null;result=null;soln=null;view='mine';tg=store.get('mw-tg5-'+sc.id);
+  sel=sc.flights[0].id;mapT=null;result=null;soln=null;view='mine';tg=store.get('mw-tg6-'+sc.id);
   const ne=sc.events.length,f0=sc.flights[0],notes=(lvl?sc.notes:[`Loaded with a first-draft plan, mistakes included. Red marks a problem. Stands open at 07:00, but the first flight needs its stand from ${hhmm(f0.dep-standBefore(f0))}.`])
     .concat([`${ne} disruption${ne>1?'s':''} will be announced during the shift. Each one pauses the clock for ${decideSecs()} seconds while you re-plan.`]);
   $('note').hidden=false;$('note').innerHTML=(lvl?'<b>Notices for shift '+lvl+'.</b> ':'')+notes.map(esc).join(' ');
   $('bsum').textContent=`${lvl?'Shift '+lvl:'Training day'} · ${ne} disruption${ne>1?'s':''}, ${decideSecs()} s to re-plan each${lvl&&sc.notes.length?' · '+sc.notes.length+' notice'+(sc.notes.length>1?'s':''):''}`;
   briefState=null;
   $('house').hidden=!!lvl;$('reroll').hidden=!lvl;options();render();
-  if(!tg)setTimeout(()=>{const id=sc.id,t=Core.targets(sc);store.set('mw-tg5-'+id,t);if(sc.id!==id)return;
+  if(!tg)setTimeout(()=>{const id=sc.id,t=Core.targets(sc);store.set('mw-tg6-'+id,t);if(sc.id!==id)return;
     // A wave where even the solver cannot beat the house by 20 points is no test: deal another.
     if(lvl&&t.gold-t.house<20&&(load.skips=(load.skips||0)+1)<6){rolls[lvl]=(rolls[lvl]||0)+1;store.set('mw-rolls',rolls);load(lvl);return}
     load.skips=0;tg=t;render()},30);

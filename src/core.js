@@ -47,7 +47,14 @@ const TWISTS = ['', 'a plain wave', 'short on check-in desks', 'turnaround crews
   'ATC departure slots', 'crews short of duty hours', 'bag offloads'];
 const LAST_TWIST = TWISTS.length - 1;
 const twist = n => n <= LAST_TWIST ? TWISTS[n] : 'everything at once, tighter each shift';
+// Dealing a wave includes a solvability check, so dealt waves are kept and handed out as copies.
+const dealt = new Map();
 function shift(n, roll) {
+  const key = n + '-' + (roll || 0);
+  if (!dealt.has(key)) dealt.set(key, deal(n, roll));
+  return JSON.parse(JSON.stringify(dealt.get(key)));
+}
+function deal(n, roll) {
   const r = rng('shift-' + n + '-' + (roll || 0)), ri = (a, b) => a + Math.floor(r() * (b - a + 1)), pick = a => a[Math.floor(r() * a.length)];
   const sc = JSON.parse(JSON.stringify(TRAINING)), x = Math.max(0, n - LAST_TWIST);
   sc.id = 'shift-' + n + '-' + (roll || 0); sc.name = 'Shift ' + n; sc.level = n; sc.notes = [];
@@ -79,6 +86,25 @@ function shift(n, roll) {
   }
   sc.flights.sort((p, q) => p.dep - q.dep);
   sc.events = makeEvents(sc, n <= 1 ? 1 : n <= 3 ? 2 : n <= LAST_TWIST ? 3 : 3 + Math.min(x, 2), rng('events-' + sc.id));
+  return solvable(sc);
+}
+
+// Every wave must be winnable: with good planning, and knowing what each disruption will do, every flight can
+// get away. A flight that no plan can place (no stand free within the delay limit, before or after the
+// disruptions) is taken off the wave, with its disruption and notice, before the player sees it.
+function solvable(sc) {
+  for (let round = 0; round < 4; round++) {
+    const drop = new Set();
+    for (const s of [scenarioAt(sc, -Infinity), scenarioAt(sc, Infinity)]) {
+      let e = evaluate(s, housePlan(s));
+      if (e.departed < e.total) e = evaluate(s, solve(s, 1500).plan);
+      for (const f of s.flights) if (!e.flights[f.id].ok) drop.add(f.id);
+    }
+    if (!drop.size) break;
+    sc.flights = sc.flights.filter(f => !drop.has(f.id));
+    sc.events = sc.events.filter(e => !drop.has(e.flight));
+    sc.notes = sc.notes.filter(t => ![...drop].some(id => t.includes(id)));
+  }
   return sc;
 }
 
@@ -361,6 +387,6 @@ function targets(sc, iters) {
   return { house, silver: house + Math.max(Math.round(gap / 2), Math.min(gap, 40)), gold };
 }
 
-const Core = { CLS, RULES, TRAINING, t, hhmm, shift, twist, evaluate, housePlan, minDesks, delayCost, targets, scenarioAt, describe, lockAt, liveHouse, solution,
+const Core = { CLS, RULES, TRAINING, t, hhmm, shift, twist, evaluate, housePlan, minDesks, delayCost, targets, scenarioAt, describe, lockAt, liveHouse, solution, solve,
   clearingPlan, changed, standBefore, closeBefore, failCost, maxDelayOf, decideSecs, budget, LAST_TWIST };
 if (typeof module !== 'undefined') module.exports = Core;

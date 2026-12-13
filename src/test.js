@@ -91,4 +91,14 @@ ok('a clearing plan reaches silver', () => {
   for (const lv of [1, 5]) { const sc = C.shift(lv, 0), t = C.targets(sc, 1500), c = C.clearingPlan(sc, C.housePlan(sc), t.silver, 1500);
     assert(c.score >= t.silver || c.score === Math.max(t.gold, c.score)); }
 });
+ok('every wave can get every flight away, before and after its disruptions', () => {
+  for (const lv of [4, 7, 9, 10, 12]) for (const roll of [0, 1, 2]) {
+    const sc = C.shift(lv, roll);
+    for (const s of [C.scenarioAt(sc, -Infinity), C.scenarioAt(sc, Infinity)]) {
+      let e = C.evaluate(s, C.housePlan(s));
+      if (e.departed < e.total) e = C.evaluate(s, C.solve(s, 1500).plan);
+      assert.strictEqual(e.departed, e.total, `shift ${lv} roll ${roll}: ${e.total - e.departed} flight(s) cannot get away`);
+    }
+  }
+});
 console.log(`\n${n} checks passed`);
