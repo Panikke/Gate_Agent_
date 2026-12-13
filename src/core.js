@@ -7,7 +7,8 @@ const hhmm = m => String(Math.floor(m / 60)).padStart(2, '0') + ':' + String(m %
 // the gate closes 20 minutes before departure. Delay is capped at 60 minutes by crew duty hours.
 const RULES = { stand: { S: 35, M: 45, L: 75 }, gateBefore: 35, gateClose: 20, after: 10, openBefore: 120,
   close: { S: 45, M: 45, L: 60 }, slotWindow: 15, maxDelay: 60, maxDesks: 6,
-  ptsNormal: 100, ptsHigh: 150, grace: 15, delayNormal: 1, delayHigh: 2, failBase: 100, deskBonus: 10 };
+  ptsNormal: 100, ptsHigh: 150, grace: 15, delayNormal: 1, delayHigh: 2, failBase: 100, deskBonus: 10,
+  coach: 15, remoteCost: 20, fogGap: 4 };
 const standBefore = f => RULES.stand[f.cls], closeBefore = f => RULES.close[f.cls];
 // A cancellation costs a base amount plus a point per passenger stranded, as compensation and rebooking would.
 const failCost = f => RULES.failBase + f.pax;
@@ -44,9 +45,22 @@ function rng(seedStr) {
 
 // Shift ladder: each level adds a complication and keeps the earlier ones. A roll gives a different wave at the same level.
 const TWISTS = ['', 'a plain wave', 'short on check-in desks', 'turnaround crews', 'a closure mid-wave', 'late inbound aircraft',
-  'ATC departure slots', 'crews short of duty hours', 'bag offloads'];
+  'ATC departure slots', 'crews short of duty hours', 'bag offloads', 'remote stands with coaches'];
 const LAST_TWIST = TWISTS.length - 1;
-const twist = n => n <= LAST_TWIST ? TWISTS[n] : 'everything at once, tighter each shift';
+const twist = n => n <= LAST_TWIST ? TWISTS[n] : n < LAST_TWIST + 3 ? 'one shift condition' : 'two shift conditions';
+// Remote stands: always free, but passengers go out by coach, so the gate is needed earlier and the flight costs points.
+const isRemote = (sc, id) => !!(id && sc.stands.some(x => x.id === id && x.remote));
+const gateLead = (sc, standId) => RULES.gateBefore + (isRemote(sc, standId) ? RULES.coach : 0);
+// Desks staffed at minute m: fewer while staff sickness lasts.
+const deskCap = (sc, m) => sc.desks - (sc.deskCut && m < sc.deskCut[0] ? sc.deskCut[1] : 0);
+// Shift conditions, drawn from shift 10 on so that each hard shift asks for a different kind of decision.
+const CONDITIONS = {
+  fog: { name: 'Fog', text: `Low visibility: the runway takes one departure every ${RULES.fogGap} minutes. A flight leaving within ${RULES.fogGap} minutes of another must be held.` },
+  sick: { name: 'Staff sickness', text: 'Two check-in agents called in sick: 2 fewer desks until 08:30.' },
+  peak: { name: 'Summer peak', text: 'Every flight is full: 20% more passengers to check in.' },
+  pier: { name: 'Pier works', text: '' },
+  vip: { name: 'VIP movement', text: 'A VIP aircraft will need a stand at short notice during the shift, for an hour.' }
+};
 // Dealing a wave includes a solvability check, so dealt waves are kept and handed out as copies.
 const dealt = new Map();
 function shift(n, roll) {
@@ -85,7 +99,35 @@ function deal(n, roll) {
     f.dep += ri(10, 25); f.late = true; sc.notes.push(f.id + ' aircraft arrived late, now departs ' + hhmm(f.dep) + '.');
   }
   sc.flights.sort((p, q) => p.dep - q.dep);
+  if (n >= 9) {
+    sc.stands.push({ id: 'R1', cls: 'L', from: t('06:00'), to: t('12:30'), remote: true }, { id: 'R2', cls: 'L', from: t('06:00'), to: t('12:30'), remote: true });
+    sc.notes.push(`Remote stands R1 and R2 are always free and take any aircraft, but passengers go out by coach: the gate is needed ${RULES.coach} minutes earlier and each flight there costs ${RULES.remoteCost} points.`);
+  }
+  sc.conditions = [];
+  if (n > LAST_TWIST) {
+    const cr = rng('conditions-' + sc.id), deck = Object.keys(CONDITIONS);
+    for (let k = 0, want = n < LAST_TWIST + 3 ? 1 : 2; k < want; k++) sc.conditions.push(deck.splice(Math.floor(cr() * deck.length), 1)[0]);
+    for (const c of sc.conditions) {
+      let text = CONDITIONS[c].text;
+      if (c === 'fog') sc.runway = RULES.fogGap;
+      if (c === 'sick') sc.deskCut = [t('08:30'), 2];
+      if (c === 'peak') sc.flights.forEach(f => f.pax = Math.round(f.pax * 1.2));
+      if (c === 'pier') { const id = ['A2', 'A3', 'B1', 'B2'][Math.floor(cr() * 4)], g = sc.gates.find(x => x.id === id);
+        g.shuts = (g.shuts || []).concat([[t('06:00'), t('12:30'), -1e9]]);
+        text = `Gate ${g.id} is shut all morning for pier works, so every flight must board through the other gates.`; }
+      sc.notes.unshift(CONDITIONS[c].name + ': ' + text);
+    }
+  }
   sc.events = makeEvents(sc, n <= 1 ? 1 : n <= 3 ? 2 : n <= LAST_TWIST ? 3 : 3 + Math.min(x, 2), rng('events-' + sc.id));
+  if (sc.conditions.includes('vip')) {
+    const vr = rng('vip-' + sc.id), stands = sc.stands.filter(x => !x.remote);
+    for (let tries = 0; tries < 100; tries++) {
+      const at = t('07:40') + Math.floor(vr() * 16) * 10; if (sc.events.some(e => Math.abs(e.at - at) < 10)) continue;
+      const fac = stands[Math.floor(vr() * stands.length)], from = at + 8;
+      sc.events.push({ at, kind: 'closure', vip: true, fac: fac.id, from, to: from + 60 }); break;
+    }
+    sc.events.sort((a, b) => a.at - b.at);
+  }
   return solvable(sc);
 }
 
@@ -151,6 +193,7 @@ function describe(e, sc) {
   if (e.kind === 'crew') return `${e.flight}'s crew are short of duty hours after a late inbound sector. It can be held ${e.limit} min at most before they are out of hours.`;
   if (e.kind === 'offload') return `A passenger on ${e.flight} did not board, so their bag must be found and offloaded. It now departs ${hhmm(f.dep + e.mins)} at the earliest.`;
   if (e.kind === 'surge') return `${e.flight} has ${e.extra} extra passengers from a cancelled flight elsewhere: ${f.pax + e.extra} to check in.`;
+  if (e.vip) return `VIP movement: stand ${e.fac} is needed for a VIP aircraft from ${hhmm(e.from)} to ${hhmm(e.to)}, at ${e.from - e.at} minutes' notice. Flights whose aircraft are already on stand are not affected.`;
   return `${e.fac[0] === 'S' ? 'Stand' : 'Gate'} ${e.fac} is unserviceable from ${hhmm(e.from)} to ${hhmm(e.to)}. Flights whose aircraft are already on stand are not affected.`;
 }
 
@@ -180,16 +223,21 @@ function evaluate(sc, plan) {
   for (const f of sc.flights) {
     const p = plan[f.id] || {}, delay = p.delay || 0, dep = f.dep + delay, desks = p.desks || 0;
     const ciEnd = desks ? f.open + Math.ceil(f.pax / (sc.rate * desks)) : Infinity, close = dep - closeBefore(f);
-    win[f.id] = { stand: [dep - standBefore(f), dep + RULES.after], gate: [dep - RULES.gateBefore, dep + RULES.after] };
+    win[f.id] = { stand: [dep - standBefore(f), dep + RULES.after], gate: [dep - gateLead(sc, p.stand), dep + RULES.after] };
     res[f.id] = { dep, delay, close, ciEnd, desks, stand: p.stand || null, gate: p.gate || null, issues: [] };
     // A flight with no stand or gate is not operating, so it takes no desks or ground team.
     const operating = !!(p.stand && p.gate);
     if (desks && operating) for (let m = f.open; m < Math.min(ciEnd, close); m++) load[m] += desks;
     if (sc.teams && operating) for (let m = dep - f.svc; m < dep; m++) teamLoad[m]++;
   }
-  const overMin = m => load[m] > sc.desks;
+  const overMin = m => load[m] > deskCap(sc, m);
+  // Fog: one departure every few minutes. Of two flights too close together, the later one must be held.
+  const runway = {};
+  if (sc.runway) { const ops = sc.flights.filter(f => res[f.id].stand && res[f.id].gate).sort((a, b) => res[a.id].dep - res[b.id].dep || (a.id < b.id ? -1 : 1));
+    for (let i = 1; i < ops.length; i++) { const a = ops[i - 1], b = ops[i]; if (res[b.id].dep - res[a.id].dep < sc.runway) runway[b.id] = a.id; } }
   for (const f of sc.flights) {
     const r = res[f.id];
+    if (runway[f.id]) r.issues.push(`Runway: only one departure every ${sc.runway} min in fog, and ${runway[f.id]} leaves at ${hhmm(res[runway[f.id]].dep)}`);
     for (const [kind, list] of [['stand', sc.stands], ['gate', sc.gates]]) {
       const Kind = kind[0].toUpperCase() + kind.slice(1), id = r[kind], w = win[f.id][kind];
       if (!id) { r.issues.push('No ' + kind + ' yet'); continue; }
@@ -211,7 +259,8 @@ function evaluate(sc, plan) {
       const busy = sc.flights.filter(g => g.id !== f.id && res[g.id].stand && res[g.id].gate && m >= res[g.id].dep - g.svc && m < res[g.id].dep).map(g => g.id);
       r.issues.push(`Needs a turnaround crew at ${hhmm(m)}, but all ${sc.teams} are busy (${busy.join(', ')})`); break; }
     r.ok = r.issues.length === 0;
-    r.points = r.ok ? Math.max(0, (f.high ? RULES.ptsHigh : RULES.ptsNormal) - delayCost(f, r.delay)) : -failCost(f);
+    r.remote = isRemote(sc, r.stand);
+    r.points = r.ok ? Math.max(0, (f.high ? RULES.ptsHigh : RULES.ptsNormal) - delayCost(f, r.delay) - (r.remote ? RULES.remoteCost : 0)) : -failCost(f);
   }
   const peak = Math.max(...load), all = sc.flights.map(f => res[f.id]);
   const departed = all.filter(r => r.ok).length, onTime = all.filter(r => r.ok && r.delay <= RULES.grace).length;
@@ -224,30 +273,34 @@ function evaluate(sc, plan) {
 // House planner: works down the board in departure order and takes the first stand, gate, desk count and
 // service slot that fit, adding delay a minute at a time when nothing does. Competent, never looks ahead.
 function housePlan(sc, order, deskPref, fixed) {
-  const plan = {}, used = { stand: [], gate: [] }, load = new Array(24 * 60).fill(0), team = new Array(24 * 60).fill(0);
+  const plan = {}, used = { stand: [], gate: [] }, load = new Array(24 * 60).fill(0), team = new Array(24 * 60).fill(0), deps = [];
   fixed = fixed || {};
   for (const f of sc.flights) { const x = fixed[f.id]; if (!x || !x.all) continue; const p = x.plan, dep = f.dep + p.delay;
     plan[f.id] = Object.assign({}, p);
     if (p.stand) used.stand.push({ id: p.stand, w: [dep - standBefore(f), dep + RULES.after] });
-    if (p.gate) used.gate.push({ id: p.gate, w: [dep - RULES.gateBefore, dep + RULES.after] });
+    if (p.gate) used.gate.push({ id: p.gate, w: [dep - gateLead(sc, p.stand), dep + RULES.after] });
     if (!p.stand || !p.gate) continue;
+    deps.push(dep);
     for (let m = f.open; m < f.open + Math.ceil(f.pax / (sc.rate * (p.desks || 1))); m++) load[m] += p.desks || 0;
     for (let m = dep - f.svc; m < dep; m++) team[m]++; }
-  const free = (kind, fac, f, dep) => {
-    const w = [dep - (kind === 'stand' ? standBefore(f) : RULES.gateBefore), dep + RULES.after];
+  const free = (kind, fac, f, dep, standId) => {
+    const w = [dep - (kind === 'stand' ? standBefore(f) : gateLead(sc, standId)), dep + RULES.after];
     return CLS[fac.cls] >= CLS[f.cls] && w[0] >= fac.from && w[1] <= fac.to && !blockedBy(fac, w, dep - standBefore(f)) &&
       !used[kind].some(u => u.id === fac.id && w[0] < u.w[1] && u.w[0] < w[1]) && w;
   };
   for (const f of order || [...sc.flights].sort((a, b) => a.dep - b.dep)) {
     if (plan[f.id]) continue; const fx = fixed[f.id];
     for (let d = fx ? fx.minDelay : 0; d <= maxDelayOf(f) && !plan[f.id]; d++) {
-      const dep = f.dep + d, s = sc.stands.find(x => free('stand', x, f, dep)), g = sc.gates.find(x => free('gate', x, f, dep));
+      const dep = f.dep + d;
+      if (sc.runway && deps.some(x => Math.abs(x - dep) < sc.runway)) continue;
+      // Remote stands come last in the list, so a contact stand is always preferred when one is free.
+      const s = sc.stands.find(x => free('stand', x, f, dep)), g = s && sc.gates.find(x => free('gate', x, f, dep, s.id));
       if (!s || !g) continue;
       if (sc.teams) { let ok = true; for (let m = dep - f.svc; m < dep; m++) if (team[m] >= sc.teams) ok = false; if (!ok) continue; }
       const desks = (fx && fx.desks ? [fx.desks] : deskPref || [2, 3, 1, 4, 5, 6]).find(k => { const end = f.open + Math.ceil(f.pax / (sc.rate * k));
-        if (end > dep - closeBefore(f)) return false; for (let m = f.open; m < end; m++) if (load[m] + k > sc.desks) return false; return true; });
+        if (end > dep - closeBefore(f)) return false; for (let m = f.open; m < end; m++) if (load[m] + k > deskCap(sc, m)) return false; return true; });
       if (!desks) continue;
-      used.stand.push({ id: s.id, w: free('stand', s, f, dep) }); used.gate.push({ id: g.id, w: free('gate', g, f, dep) });
+      used.stand.push({ id: s.id, w: free('stand', s, f, dep) }); used.gate.push({ id: g.id, w: free('gate', g, f, dep, s.id) }); deps.push(dep);
       for (let m = f.open; m < f.open + Math.ceil(f.pax / (sc.rate * desks)); m++) load[m] += desks;
       for (let m = dep - f.svc; m < dep; m++) team[m]++;
       plan[f.id] = { stand: s.id, gate: g.id, delay: d, desks };
@@ -261,12 +314,12 @@ function housePlan(sc, order, deskPref, fixed) {
 function assign(sc, delays, desks) {
   const plan = {};
   for (const f of sc.flights) plan[f.id] = { delay: delays[f.id], desks: desks[f.id], stand: null, gate: null };
-  for (const [kind, list, before] of [['stand', sc.stands, standBefore], ['gate', sc.gates, () => RULES.gateBefore]]) {
+  for (const [kind, list, before] of [['stand', sc.stands, standBefore], ['gate', sc.gates, f => gateLead(sc, plan[f.id].stand)]]) {
     const lastEnd = {}; list.forEach(x => lastEnd[x.id] = -1);
     const fl = sc.flights.map(f => ({ f, a: f.dep + delays[f.id] - before(f), b: f.dep + delays[f.id] + RULES.after })).sort((x, y) => x.a - y.a);
     for (const { f, a, b } of fl) {
       const ok = list.filter(x => CLS[x.cls] >= CLS[f.cls] && a >= x.from && b <= x.to && lastEnd[x.id] <= a && !blockedBy(x, [a, b], f.dep + delays[f.id] - standBefore(f)))
-        .sort((x, y) => CLS[x.cls] - CLS[y.cls] || lastEnd[y.id] - lastEnd[x.id]);
+        .sort((x, y) => (x.remote ? 1 : 0) - (y.remote ? 1 : 0) || CLS[x.cls] - CLS[y.cls] || lastEnd[y.id] - lastEnd[x.id]);
       if (ok[0]) { plan[f.id][kind] = ok[0].id; lastEnd[ok[0].id] = b; }
     }
   }
@@ -388,5 +441,5 @@ function targets(sc, iters) {
 }
 
 const Core = { CLS, RULES, TRAINING, t, hhmm, shift, twist, evaluate, housePlan, minDesks, delayCost, targets, scenarioAt, describe, lockAt, liveHouse, solution, solve,
-  clearingPlan, changed, standBefore, closeBefore, failCost, maxDelayOf, decideSecs, budget, LAST_TWIST };
+  clearingPlan, changed, standBefore, closeBefore, failCost, maxDelayOf, decideSecs, budget, LAST_TWIST, CONDITIONS, isRemote, gateLead, deskCap };
 if (typeof module !== 'undefined') module.exports = Core;

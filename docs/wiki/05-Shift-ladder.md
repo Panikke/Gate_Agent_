@@ -12,7 +12,21 @@ Each shift adds one complication and keeps all the earlier ones. Every shift, in
 | 6 | ATC departure slots: a flight must leave inside a 15-minute window |
 | 7 | Crews short of duty hours: a flight can only be held a few minutes |
 | 8 | Bag offloads: a flight already on stand leaves 10 to 20 minutes late |
-| 9 and above | Everything at once, with more flights and tighter gaps. From shift 10 only 9 desks; from shift 11 two closures |
+| 9 | Remote stands R1 and R2: always free and take any aircraft, but passengers go by coach, so the gate is needed 15 minutes earlier and each flight there costs 20 points |
+| 10 and 11 | One shift condition, drawn from the list below and announced at the top of the shift |
+| 12 and above | Two shift conditions. From shift 11 only 9 desks; from shift 12 two closures |
+
+## Shift conditions
+
+| Condition | What changes |
+| --- | --- |
+| Fog | The runway takes one departure every 4 minutes. A flight leaving within 4 minutes of another must be held |
+| Staff sickness | 2 fewer check-in desks until 08:30 (the desk chart's limit line steps up at 08:30) |
+| Summer peak | 20% more passengers on every flight |
+| Pier works | One gate shut all morning |
+| VIP movement | During the shift, a stand is needed for an hour at 8 minutes' notice |
+
+Every wave is checked when it is dealt: with good planning, and knowing what each disruption will do, every flight can get away. A flight that no plan could place is taken off before you see the wave.
 
 Shifts 6, 7 and 8 always include at least one disruption of their new kind.
 

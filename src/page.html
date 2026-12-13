@@ -64,6 +64,7 @@ select{background:var(--surface);border:1px solid var(--line);border-radius:4px;
 #editor .fld .msg{grid-column:-2/-1;font-size:13px;line-height:1.45;height:2.9em;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
 #editor .fld .msg.tall{height:4.35em;-webkit-line-clamp:3}
 #editor .fld .msg .bad{color:var(--bad);font-weight:600}#editor .fld .msg .todo{color:var(--ink)}
+.tl .r.remote .trk{background-color:color-mix(in srgb,var(--accent) 8%,transparent)}.tl .r.remote .lab small{display:block;font-size:9px;color:var(--muted);line-height:1}
 #editor .status{display:flex;flex-direction:column;gap:10px;border-top:1px solid var(--line);padding-top:10px}
 .chip.on{background:var(--ink);color:var(--surface);border-color:var(--ink)}.chip.on small{color:inherit}
 .chip.clash:not(.on){border-color:var(--bad);color:var(--bad);border-style:dashed}
@@ -314,7 +315,7 @@ function status(f,r){
   const c=run.c;
   if(!r.ok)return['bad',r.issues.length+' problem'+(r.issues.length>1?'s':'')];
   if(c>=r.dep-R.gateClose)return['wait','Gate closed'];
-  if(c>=r.dep-R.gateBefore)return['wait','Boarding'];
+  if(c>=ev.win[f.id].gate[0])return['wait','Boarding'];
   if(c>=r.dep-standBefore(f))return['wait','On stand'];
   if(c>=f.open)return['wait','Check-in'];return['wait',r.delay?'Delay +'+r.delay:'Scheduled'];
 }
@@ -376,7 +377,7 @@ function quickFixes(f){
 let fixes=[];
 // Each problem is shown on the row of the control that fixes it. Every row keeps a message line of fixed height,
 // empty when that row is fine, so a problem appearing never moves the buttons.
-const ROWS=[['stand',/^(Stand|No stand)/],['gate',/^(Gate|No gate)/],['desks',/desk|check-in/i],['delay',/Crew out of hours|ATC slot/],['crew',/turnaround crew/]];
+const ROWS=[['stand',/^(Stand|No stand)/],['gate',/^(Gate|No gate)/],['desks',/desk|check-in/i],['delay',/Crew out of hours|ATC slot|^Runway/],['crew',/turnaround crew/]];
 const rowOf=i=>(ROWS.find(([,re])=>re.test(i))||['other'])[0];
 function rowMsg(f,issues,row){const xs=issues.filter(i=>rowOf(i)===row),txt=xs.map(i=>i+'. '+todo(i,f)).join(' ');
   return `<div class="msg${row==='crew'?' tall':''}"${txt?` title="${esc(txt)}"`:''}>${xs.map(i=>`<span class="bad">${esc(i)}.</span> <span class="todo">${esc(todo(i,f))}</span>`).join(' ')}</div>`}
@@ -384,12 +385,12 @@ function renderEditor(){
   const f=known.flights.find(x=>x.id===sel),p=VP()[f.id],r=ev.flights[f.id],w=ev.win[f.id],L=lockOf(f.id),fz=(FRZ()||{})[f.id]||null;
   const facLock=L.state!=='free',deskLock=facLock||!!L.desks,iss=fz||result?[]:r.issues,m=row=>rowMsg(f,iss,row);
   const chips=(kind,list)=>list.map(x=>{const small=CLS[x.cls]<CLS[f.cls],pr=small||facLock?[]:probe(f,kind,x.id);
-    return `<button class="chip${p[kind]===x.id?' on':''}${pr.length?' clash':''}" data-set="${kind}" data-v="${x.id}" ${small||facLock?'disabled':''} title="${esc(small?'Too small for class '+f.cls:pr[0]||'Free')}" aria-pressed="${p[kind]===x.id}">${x.id}<small>${x.cls}</small></button>`}).join('');
+    return `<button class="chip${p[kind]===x.id?' on':''}${pr.length?' clash':''}" data-set="${kind}" data-v="${x.id}" ${small||facLock?'disabled':''} title="${esc(small?'Too small for class '+f.cls:pr[0]||'Free')}" aria-pressed="${p[kind]===x.id}">${x.id}<small>${x.remote?'coach':x.cls}</small></button>`}).join('');
   const lockMsg=fz?(fz.ok?`Departed ${hhmm(fz.dep)}${fz.delay?', '+fz.delay+' min late':''}, ${fz.points} points.`:`Cancelled: ${esc(fz.issues[0]||'')}.`)
     :L.state==='stand'?'Aircraft is on stand. You can only hold it (add delay).':L.desks?'Check-in has opened, so its desk count is fixed.':'';
   $('editor').innerHTML=`<div class="ed-h"><b>${f.id}</b><span>${esc(f.dest)} · departs ${hhmm(f.dep)}${p.delay?' → '+hhmm(r.dep):''} · ${f.pax} pax · class ${f.cls}${f.high?' · high priority ★':''}${f.late?' · inbound late':''}</span></div>
   <div class="ctls">
-  <div class="fld"><span class="l">Stand</span><div class="chips">${chips('stand',known.stands)}<em class="need">held ${hhmm(w.stand[0])} to ${hhmm(w.stand[1])}</em></div>${m('stand')}</div>
+  <div class="fld"><span class="l">Stand</span><div class="chips">${chips('stand',known.stands)}<em class="need">held ${hhmm(w.stand[0])} to ${hhmm(w.stand[1])}${Core.isRemote(known,p.stand)?` · remote: passengers by coach, so the gate is needed ${R.coach} min earlier, −${R.remoteCost} points`:''}</em></div>${m('stand')}</div>
   <div class="fld"><span class="l">Gate</span><div class="chips">${chips('gate',known.gates)}<em class="need">held ${hhmm(w.gate[0])} to ${hhmm(w.gate[1])} · gate closes ${hhmm(r.dep-R.gateClose)}</em></div>${m('gate')}</div>
   <div class="fld"><span class="l">Desks</span><div class="step"><button data-desk="-1" aria-label="Fewer desks" ${p.desks<=1||deskLock?'disabled':''}>−</button><b>${p.desks}</b><button data-desk="1" aria-label="More desks" ${p.desks>=R.maxDesks||deskLock?'disabled':''}>+</button><button class="chip${p.auto!==false?' on':''}" data-auto="1" ${deskLock?'disabled':''} aria-pressed="${p.auto!==false}" title="Automatic: the fewest desks that finish check-in in time">Auto</button><em>check-in ${hhmm(f.open)} to ${hhmm(r.ciEnd)}, closes ${hhmm(r.close)} · needs at least ${minDesks(known,f,p.delay)}</em></div>${m('desks')}</div>
   <div class="fld"><span class="l">Delay</span><div class="step"><button data-delay="-5" ${p.delay-1<L.minDelay||fz?'disabled':''}>−5</button><button data-delay="-1" ${p.delay-1<L.minDelay||fz?'disabled':''}>−1</button><b>+${p.delay}</b><button data-delay="1" ${p.delay>=R.maxDelay||fz?'disabled':''}>+1</button><button data-delay="5" ${p.delay>=R.maxDelay||fz?'disabled':''}>+5</button><em>first ${R.grace} min free, then ${f.high?R.delayHigh:R.delayNormal} pt${f.high?'s':''} a minute${p.delay>R.grace?` · costing ${Core.delayCost(f,p.delay)}`:''}${f.slotMax!==undefined?` · ATC slot: at most +${f.slotMax}`:''}${f.crew!==undefined?` · crew out of hours after +${f.crew}`:''}</em></div>${m('delay')}</div>
@@ -440,11 +441,14 @@ function fixHtml(f,fz){
   if(showFix!==f.id){fixes=[];return`<div class="ctl"><button id="hint">Show a hint</button></div>`}
   fixes=quickFixes(f);if(!fixes.length)return`<div class="lock">No quick fix for this flight on its own. Try moving or holding another flight first.</div>`;
   return `<div class="fld"><span class="l">Quick fixes</span><div class="fixes">${fixes.map((x,i)=>`<button data-fix="${i}" class="${i?'':'best'}">${esc(x.label)}<small>${x.left?`${x.left} problem${x.left>1?'s':''} left · `:''}${x.d>=0?'+':''}${num(x.d)} points${x.hint?` (incl. −${HINT} for the hint)`:''}</small></button>`).join('')}</div></div>`}
+// The limit can change over the morning (staff sickness), so it is drawn as a stepped line.
 function chart(load,cap,peak,what){
-  const top=Math.max(cap+2,peak+1),y=v=>(60-v/top*56).toFixed(1);let d='M0 60',over='';
-  for(let m=T0;m<T1;m++){const v=load[m];d+=`L${m-T0} ${y(v)}L${m-T0+1} ${y(v)}`;if(v>cap)over+=`<rect x="${m-T0}" y="${y(v)}" width="1" height="${(y(cap)-y(v)).toFixed(1)}" fill="var(--bad)"/>`}
-  d+=`L${SPAN} 60Z`;
-  return `<div class="grp">${what} in use · limit ${cap}</div><div class="r"><div class="lab">peak <b style="color:${peak>cap?'var(--bad)':'inherit'}">${peak}</b></div><svg viewBox="0 0 ${SPAN} 60" preserveAspectRatio="none" role="img" aria-label="${what} in use over time, peak ${peak} of ${cap}"><path d="${d}" fill="var(--blk-ok)"/>${over}<line x1="0" x2="${SPAN}" y1="${y(cap)}" y2="${y(cap)}" stroke="var(--ink)" stroke-width="1" stroke-dasharray="4 3" vector-effect="non-scaling-stroke"/></svg></div>`;
+  const capAt=typeof cap==='function'?cap:()=>cap,hi=Math.max(...Array.from({length:SPAN},(_,i)=>capAt(T0+i))),lo=Math.min(...Array.from({length:SPAN},(_,i)=>capAt(T0+i)));
+  const top=Math.max(hi+2,peak+1),y=v=>(60-v/top*56).toFixed(1);let d='M0 60',over='',lim='',overAny=false;
+  for(let m=T0;m<T1;m++){const v=load[m],c=capAt(m);d+=`L${m-T0} ${y(v)}L${m-T0+1} ${y(v)}`;lim+=`${m===T0?'M':'L'}${m-T0} ${y(c)}L${m-T0+1} ${y(c)}`;
+    if(v>c){overAny=true;over+=`<rect x="${m-T0}" y="${y(v)}" width="1" height="${(y(c)-y(v)).toFixed(1)}" fill="var(--bad)"/>`}}
+  d+=`L${SPAN} 60Z`;const lab=lo===hi?`limit ${hi}`:`limit ${lo} rising to ${hi}`;
+  return `<div class="grp">${what} in use · ${lab}</div><div class="r"><div class="lab">peak <b style="color:${overAny?'var(--bad)':'inherit'}">${peak}</b></div><svg viewBox="0 0 ${SPAN} 60" preserveAspectRatio="none" role="img" aria-label="${what} in use over time, peak ${peak}, ${lab}"><path d="${d}" fill="var(--blk-ok)"/>${over}<path d="${lim}" fill="none" stroke="var(--ink)" stroke-width="1" stroke-dasharray="4 3" vector-effect="non-scaling-stroke"/></svg></div>`;
 }
 // The Ops desk timeline: one bar per flight on its stand row, spanning the stand time, labelled with its gate.
 // The bar's dark end is the stretch it needs a turnaround crew. Gates sit below as thin rows; crews and desks as load charts.
@@ -465,7 +469,7 @@ function renderTL(){
   const PL=VP(),FR=FRZ()||{};
   const row=(kind,x,thin)=>{const blks=known.flights.filter(f=>PL[f.id][kind]===x.id).map(f=>bar(f,kind,ev.win[f.id][kind],PL,FR)).join('');
     const shuts=(x.shuts||[]).map(c=>`<div class="shut hatch" title="Closed ${hhmm(c[0])}–${hhmm(c[1])}" style="left:${pc(c[0])};width:calc(${pc(c[1])} - ${pc(c[0])})">${thin?'':'<b>closed</b>'}</div>`).join('');
-    return `<div class="r${thin?' thin':''}"><div class="lab"><b>${x.id}</b> ${x.cls}</div><div class="trk" data-row="${kind}" data-v="${x.id}"><div class="shut" style="left:0;width:${pc(x.from)}"></div><div class="shut" style="left:${pc(x.to)};right:0"></div>${shuts}${blks}</div></div>`};
+    return `<div class="r${thin?' thin':''}${x.remote?' remote':''}"><div class="lab"${x.remote?` title="Remote stand: passengers by coach, gate needed ${R.coach} min earlier, −${R.remoteCost} points"`:''}><b>${x.id}</b> ${x.cls}${x.remote?'<small>coach</small>':''}</div><div class="trk" data-row="${kind}" data-v="${x.id}"><div class="shut" style="left:0;width:${pc(x.from)}"></div><div class="shut" style="left:${pc(x.to)};right:0"></div>${shuts}${blks}</div></div>`};
   // Flights with no stand yet: stacked in lanes on their own row, ready to drag onto a stand.
   const loose=known.flights.filter(f=>!PL[f.id].stand).map(f=>({f,w:ev.win[f.id].stand})).sort((a,b)=>a.w[0]-b.w[0]),lanes=[];
   for(const x of loose){const l=lanes.find(l=>l[l.length-1].w[1]<=x.w[0]);l?l.push(x):lanes.push([x])}
@@ -473,8 +477,8 @@ function renderTL(){
   let ax='';for(let m=T0;m<T1;m+=30)ax+=`<i class="${m%60?'hh':''}" style="left:${pc(m)}">${hhmm(m)}</i>`;
   const axis=`<div class="r"><div></div><div class="axis">${ax}</div></div>`;
   $('tl').innerHTML=`${axis}<div class="grp">Stands · held ${R.stand.S} min before departure (S), ${R.stand.M} (M) or ${R.stand.L} (L), to ${R.after} after</div>${none}${known.stands.map(x=>row('stand',x)).join('')}
-  <div class="grp">Gates · held from ${R.gateBefore} min before to ${R.after} after · closes ${R.gateClose} min before</div>${known.gates.map(x=>row('gate',x,true)).join('')}
-  ${known.teams?chart(ev.teamLoad,known.teams,ev.teamPeak,'Turnaround crews'):''}${chart(ev.load,known.desks,ev.peak,'Check-in desks')}${axis}${run?`<div class="cursor" id="cur"></div>`:''}`;
+  <div class="grp">Gates · held from ${R.gateBefore} min before (${R.gateBefore+R.coach} for a remote stand) to ${R.after} after · closes ${R.gateClose} min before</div>${known.gates.map(x=>row('gate',x,true)).join('')}
+  ${known.teams?chart(ev.teamLoad,known.teams,ev.teamPeak,'Turnaround crews'):''}${chart(ev.load,m=>Core.deskCap(known,m),ev.peak,'Check-in desks')}${axis}${run?`<div class="cursor" id="cur"></div>`:''}`;
   placeCursor();
 }
 // The apron map: the same plan seen from above at one moment. Pier and gates along the top, stands below,
@@ -558,6 +562,7 @@ function debrief(){
     :issues.some(i=>/closed/.test(i))?'A flight was left on a stand or gate after it was closed. When a closure is announced, move every flight whose bar crosses the hatched area.'
     :issues.some(i=>/Crew out of hours/.test(i))?'A crew ran out of duty hours. When a crew is short of hours, take that flight off the stand plan first and hold other flights instead.'
     :issues.some(i=>/ATC slot/.test(i))?'A flight missed its ATC slot. Once a slot is given, the flight must leave inside its 15-minute window, so clear its stand and crew for that time.'
+    :issues.some(i=>/^Runway/.test(i))?'In fog the runway takes one departure every few minutes. Spread departures out before the shift starts: hold the later of two close flights, not the one with the tightest crew or slot.'
     :issues.some(i=>/turnaround crew/.test(i))?'Too many flights needed a turnaround crew at once. Hold one of them a few minutes so its last minutes before departure fall after another flight has left.'
     :issues.some(i=>/Check-in finishes|Too many desks/.test(i))?'Check-in ran out of time or desks. Add desks before check-in opens: once it opens the number is fixed.'
     :issues.length?'Read the reason on each cancelled flight; a delay always costs less than a cancellation.'
@@ -758,6 +763,8 @@ document.addEventListener('keydown',e=>{
 });
 document.addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&!e.shiftKey&&e.key.toLowerCase()==='z'&&!/INPUT|SELECT|TEXTAREA/.test(e.target.tagName)){e.preventDefault();undo()}});
 $('rules').innerHTML=[`Aircraft classes run S, M, L. A bigger stand or gate takes a smaller aircraft, never the reverse.`,
+`From shift 9, remote stands R1 and R2 are always free and take any aircraft. Passengers go out by coach, so the gate is needed ${R.coach} minutes earlier (from ${R.gateBefore+R.coach} before departure) and each flight there costs ${R.remoteCost} points.`,
+`From shift 10, each shift has conditions, announced at the top: one on shifts 10 and 11, two from shift 12. Fog: one departure every ${R.fogGap} minutes. Staff sickness: 2 fewer desks until 08:30. Summer peak: 20% more passengers. Pier works: one gate shut all morning. VIP movement: a stand needed for an hour at short notice.`,
 `A stand is held for the turnaround: from ${R.stand.S} minutes before departure for class S, ${R.stand.M} for M and ${R.stand.L} for L, to ${R.after} after. A gate is held from ${R.gateBefore} before to ${R.after} after, and closes to passengers ${R.gateClose} minutes before departure. No overlaps, and nothing while a facility is shut (grey, or hatched when closed by a disruption).`,
 `Check-in opens ${R.openBefore} minutes before the scheduled time and closes ${R.close.M} minutes before departure (${R.close.L} for class L). Most passengers checked in online, so each desk handles about ${sc?sc.rate:2} a minute and is released once the flight is processed.`,
 `From shift 3, three turnaround crews are on duty. Each flight needs one for its last 12 to 20 minutes before departure, to load the bags and close up the aircraft, so a fourth flight in that stretch at the same time has no crew.`,
