@@ -218,51 +218,71 @@ const blockedBy = (fac, w, standStart) => (fac.shuts || []).find(c => w[0] < c[1
 const delayCost = (f, delay) => Math.max(0, delay - RULES.grace) * (f.high ? RULES.delayHigh : RULES.delayNormal);
 const minDesks = (sc, f, delay) => Math.max(1, Math.ceil(f.pax / (sc.rate * (f.dep + delay - closeBefore(f) - f.open))));
 
+// Scoring a plan by running it. Flights claim stands, gates, desks, crews and runway slots in order of their planned
+// departure. When something they need is still taken, they wait for it, as they would in real life: a stand still
+// occupied, a gate not yet free, a check-in short of desks, no turnaround crew free, the next runway slot in fog, a
+// stand or gate not yet open or closed. Waiting is a knock-on delay, charged like any other delay, and it can cascade
+// to later flights. A flight is cancelled only when its wait would take it past its delay limit (crew hours, an ATC
+// slot, a crew short of hours) or past the end-of-morning grace, or when it has no stand, gate or desks, or one too small.
 function evaluate(sc, plan) {
-  const res = {}, load = new Array(24 * 60).fill(0), teamLoad = new Array(24 * 60).fill(0);
-  const win = {};
-  for (const f of sc.flights) {
-    const p = plan[f.id] || {}, delay = p.delay || 0, dep = f.dep + delay, desks = p.desks || 0;
-    const ciEnd = desks ? f.open + Math.ceil(f.pax / (sc.rate * desks)) : Infinity, close = dep - closeBefore(f);
-    win[f.id] = { stand: [dep - standBefore(f), dep + RULES.after], gate: [dep - gateLead(sc, p.stand), dep + RULES.after] };
-    res[f.id] = { dep, delay, close, ciEnd, desks, stand: p.stand || null, gate: p.gate || null, issues: [] };
-    // A flight with no stand or gate is not operating, so it takes no desks or ground team.
-    const operating = !!(p.stand && p.gate);
-    if (desks && operating) for (let m = f.open; m < Math.min(ciEnd, close); m++) load[m] += desks;
-    if (sc.teams && operating) for (let m = dep - f.svc; m < dep; m++) teamLoad[m]++;
-  }
-  const overMin = m => load[m] > deskCap(sc, m);
-  // Fog: one departure every few minutes. Of two flights too close together, the later one must be held.
-  const runway = {};
-  if (sc.runway) { const ops = sc.flights.filter(f => res[f.id].stand && res[f.id].gate).sort((a, b) => res[a.id].dep - res[b.id].dep || (a.id < b.id ? -1 : 1));
-    for (let i = 1; i < ops.length; i++) { const a = ops[i - 1], b = ops[i]; if (res[b.id].dep - res[a.id].dep < sc.runway) runway[b.id] = a.id; } }
-  for (const f of sc.flights) {
-    const r = res[f.id];
-    if (runway[f.id]) r.issues.push(`Runway: only one departure every ${sc.runway} min in fog, and ${runway[f.id]} leaves at ${hhmm(res[runway[f.id]].dep)}`);
-    for (const [kind, list] of [['stand', sc.stands], ['gate', sc.gates]]) {
-      const Kind = kind[0].toUpperCase() + kind.slice(1), id = r[kind], w = win[f.id][kind];
-      if (!id) { r.issues.push('No ' + kind + ' yet'); continue; }
-      const fac = list.find(x => x.id === id);
-      if (CLS[fac.cls] < CLS[f.cls]) r.issues.push(Kind + ' ' + id + ' is too small for a class ' + f.cls + ' aircraft');
-      if (w[0] < fac.from) r.issues.push(Kind + ' ' + id + ' opens at ' + hhmm(fac.from) + ', but this flight needs it from ' + hhmm(w[0]));
-      // End of the day: a flight may run up to 15 minutes past a stand's or gate's closing time, at a cost per minute.
-      if (w[1] > fac.to + RULES.closeGrace) r.issues.push(Kind + ' ' + id + ' closes at ' + hhmm(fac.to) + ', and this flight would need it until ' + hhmm(w[1]) + ', more than ' + RULES.closeGrace + ' min past closing');
-      else if (w[1] > fac.to) r.overrun = Math.max(r.overrun || 0, w[1] - fac.to);
-      const c = blockedBy(fac, w, f.dep - standBefore(f)); if (c) r.issues.push(Kind + ' ' + id + ' closed ' + hhmm(c[0]) + ' to ' + hhmm(c[1]));
-      for (const g of sc.flights) if (g.id !== f.id && res[g.id][kind] === id) {
-        const v = win[g.id][kind]; if (w[0] < v[1] && v[0] < w[1]) r.issues.push(Kind + ' ' + id + ' clashes with ' + g.id);
+  const res = {}, win = {}, load = new Array(24 * 60).fill(0), teamLoad = new Array(24 * 60).fill(0);
+  const taken = { stand: {}, gate: {} }, deps = [];
+  const pl = f => plan[f.id] || {};
+  const order = sc.flights.slice().sort((a, b) => (a.dep + (pl(a).delay || 0)) - (b.dep + (pl(b).delay || 0)) || (a.id < b.id ? -1 : 1));
+  for (const f of order) {
+    const p = pl(f), planned = f.dep + (p.delay || 0), k = p.desks || 0, sb = standBefore(f), lead = gateLead(sc, p.stand);
+    const r = res[f.id] = { planned, desks: k, stand: p.stand || null, gate: p.gate || null, issues: [], waits: [], knock: 0, overrun: 0 };
+    const fac = { stand: p.stand && sc.stands.find(x => x.id === p.stand), gate: p.gate && sc.gates.find(x => x.id === p.gate) };
+    for (const kind of ['stand', 'gate']) { const x = fac[kind], Kind = kind === 'stand' ? 'Stand' : 'Gate';
+      if (!x) r.issues.push('No ' + kind + ' yet');
+      else if (CLS[x.cls] < CLS[f.cls]) r.issues.push(Kind + ' ' + x.id + ' is too small for a class ' + f.cls + ' aircraft'); }
+    if (!k) r.issues.push('No check-in desks');
+    // Check-in runs from opening on whatever desks are free, up to the number planned.
+    let ciEnd = Infinity; const used = {};
+    if (k) { let left = f.pax;
+      for (let m = f.open; m < 24 * 60 && left > 0; m++) { const u = Math.max(0, Math.min(k, deskCap(sc, m) - load[m])); used[m] = u; left -= sc.rate * u; if (left <= 0) ciEnd = m + 1; } }
+    const fit = ciEnd === Infinity ? Infinity : f.open + Math.ceil(f.pax / (sc.rate * k));
+    let D = planned;
+    if (!r.issues.length) {
+      const need = {};
+      const want = (row, t, text) => { if (t > D) { D = t; need[row] = { t, text }; } };
+      for (let it = 0; it < 400; it++) {
+        const D0 = D;
+        for (const kind of ['stand', 'gate']) {
+          const x = fac[kind], ld = kind === 'stand' ? sb : lead, Kind = kind === 'stand' ? 'stand' : 'gate';
+          if (D - ld < x.from) want(kind, x.from + ld, `${Kind} ${x.id} opens at ${hhmm(x.from)}`);
+          for (const c of x.shuts || []) if (D - ld < c[1] && c[0] < D + RULES.after && f.dep - sb > c[2]) want(kind, c[1] + ld, `${Kind} ${x.id} is closed until ${hhmm(c[1])}`);
+          for (const o of taken[kind][x.id] || []) if (D - ld < o.b && o.a < D + RULES.after) want(kind, o.b + ld, `${Kind} ${x.id} is still in use by ${o.id}`);
+        }
+        if (ciEnd !== Infinity) want('desks', ciEnd + closeBefore(f), ciEnd > fit ? `check-in is short of desks and finishes at ${hhmm(ciEnd)}` : `check-in finishes at ${hhmm(ciEnd)}`);
+        if (sc.teams) { let busy = -1; for (let m = D - f.svc; m < D; m++) if (teamLoad[m] >= sc.teams) { busy = m; break; }
+          if (busy >= 0) want('crew', D + 1, 'no turnaround crew is free'); }
+        if (sc.runway) { const near = deps.find(d => Math.abs(d - D) < sc.runway); if (near !== undefined) want('delay', near + sc.runway, `the runway takes one departure every ${sc.runway} min in fog`); }
+        if (D === D0) break;
       }
+      if (ciEnd === Infinity) r.issues.push('Check-in never finishes: no desks free');
+      const lim = maxDelayOf(f), why = Object.values(need).sort((a, b) => b.t - a.t)[0];
+      if (D - f.dep > lim) {
+        if (f.slotMax !== undefined && D - f.dep > f.slotMax) r.issues.push('Misses its ATC slot: must leave by ' + hhmm(f.dep + f.slotMax) + (why ? ', but ' + why.text : ''));
+        else if (f.crew !== undefined && D - f.dep > f.crew) r.issues.push('Crew out of hours: can be held ' + f.crew + ' min at most' + (why ? ', but ' + why.text : ''));
+        else r.issues.push(`Would leave at ${hhmm(D)}, ${D - f.dep} min late, past the ${lim}-min limit of crew duty hours` + (why ? ': ' + why.text : ''));
+      }
+      for (const kind of ['stand', 'gate']) { const x = fac[kind], ld = kind === 'stand' ? sb : lead, end = D + RULES.after;
+        if (end > x.to + RULES.closeGrace) r.issues.push((kind === 'stand' ? 'Stand ' : 'Gate ') + x.id + ' closes at ' + hhmm(x.to) + ', and this flight would need it until ' + hhmm(end) + ', more than ' + RULES.closeGrace + ' min past closing');
+        else if (end > x.to) r.overrun = Math.max(r.overrun, end - x.to); }
+      r.knock = D - planned;
+      for (const row in need) if (need[row].t > planned) r.waits.push({ row, text: `Waits ${need[row].t - planned} min: ${need[row].text}` });
     }
-    if (f.crew !== undefined && r.delay > f.crew) r.issues.push('Crew out of hours: can be held ' + f.crew + ' min at most');
-    if (f.slotMax !== undefined && r.delay > f.slotMax) r.issues.push('Misses its ATC slot: must leave by ' + hhmm(f.dep + f.slotMax));
-    if (!r.desks) r.issues.push('No check-in desks');
-    else if (r.ciEnd > r.close) r.issues.push('Check-in finishes ' + (r.ciEnd - r.close) + ' min after it closes');
-    else { for (let m = f.open; m < r.ciEnd; m++) if (overMin(m)) { r.issues.push('Too many desks in use at ' + hhmm(m)); break; } }
-    if (sc.teams && r.stand && r.gate) for (let m = r.dep - f.svc; m < r.dep; m++) if (teamLoad[m] > sc.teams) {
-      const busy = sc.flights.filter(g => g.id !== f.id && res[g.id].stand && res[g.id].gate && m >= res[g.id].dep - g.svc && m < res[g.id].dep).map(g => g.id);
-      r.issues.push(`Needs a turnaround crew at ${hhmm(m)}, but all ${sc.teams} are busy (${busy.join(', ')})`); break; }
+    r.dep = D; r.delay = D - f.dep; r.close = D - closeBefore(f); r.ciEnd = ciEnd;
+    win[f.id] = { stand: [D - sb, D + RULES.after], gate: [D - lead, D + RULES.after] };
     r.ok = r.issues.length === 0;
-    r.remote = isRemote(sc, r.stand); r.overrun = r.overrun || 0;
+    if (r.ok) {
+      for (const kind of ['stand', 'gate']) { const w = win[f.id][kind]; (taken[kind][r[kind]] = taken[kind][r[kind]] || []).push({ id: f.id, a: w[0], b: w[1] }); }
+      for (const m in used) load[m] += used[m];
+      if (sc.teams) for (let m = D - f.svc; m < D; m++) teamLoad[m]++;
+      deps.push(D);
+    } else r.overrun = 0;
+    r.remote = r.ok && isRemote(sc, r.stand);
     r.points = r.ok ? Math.max(0, (f.high ? RULES.ptsHigh : RULES.ptsNormal) - delayCost(f, r.delay) - (r.remote ? RULES.remoteCost : 0) - r.overrun * RULES.overrunCost) : -failCost(f);
   }
   const peak = Math.max(...load), all = sc.flights.map(f => res[f.id]);
@@ -270,7 +290,7 @@ function evaluate(sc, plan) {
   const bonus = departed === all.length ? Math.max(0, sc.desks - peak) * RULES.deskBonus : 0;
   const score = all.reduce((s, r) => s + r.points, 0) + bonus;
   return { flights: res, win, load, peak, teamLoad, teamPeak: Math.max(...teamLoad), departed, onTime, total: all.length, bonus, score,
-    delayMin: all.reduce((s, r) => s + (r.ok ? r.delay : 0), 0) };
+    delayMin: all.reduce((s, r) => s + (r.ok ? r.delay : 0), 0), knockMin: all.reduce((s, r) => s + (r.ok ? r.knock : 0), 0) };
 }
 
 // House planner: works down the board in departure order and takes the first stand, gate, desk count and

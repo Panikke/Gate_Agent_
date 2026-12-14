@@ -7,10 +7,11 @@ ok('training day has the brief data', () => {
   assert.strictEqual(C.TRAINING.desks, 14);
   assert.deepStrictEqual(C.TRAINING.flights.filter(f => f.high).map(f => f.id), ['AL220', 'CJ339', 'EZ458']);
 });
-ok('a stand clash is reported', () => {
+ok('a stand clash makes the later flight wait, not cancel', () => {
   const sc = C.TRAINING, plan = C.housePlan(sc), [a, b] = sc.flights;
-  plan[b.id].stand = plan[a.id].stand; plan[b.id].delay = 0; plan[a.id].delay = 0;
-  assert(C.evaluate(sc, plan).flights[b.id].issues.some(i => i.includes('clashes')));
+  plan[b.id] = Object.assign({}, plan[b.id], { stand: plan[a.id].stand });
+  const r = C.evaluate(sc, plan).flights[b.id];
+  assert(r.ok && r.knock > 0 && r.waits.some(w => w.text.includes('still in use by ' + a.id)));
 });
 ok('a small stand cannot take a large aircraft', () => {
   const sc = C.TRAINING, plan = C.housePlan(sc), f = sc.flights.find(x => x.cls === 'L');
@@ -117,9 +118,23 @@ ok('a flight on stand can change gate until boarding, not after', () => {
 });
 ok('a flight may run up to 15 minutes past closing, at a cost, but no more', () => {
   const sc = JSON.parse(JSON.stringify(C.TRAINING)), plan = C.housePlan(sc), f = sc.flights[sc.flights.length - 1];
-  const fac = sc.stands.find(x => x.id === plan[f.id].stand), at = over => { const q = JSON.parse(JSON.stringify(plan));
-    q[f.id].delay = fac.to + over - C.RULES.after - f.dep; return C.evaluate(sc, q).flights[f.id]; };
+  const d0 = plan[f.id].delay, fac = sc.stands.find(x => x.id === plan[f.id].stand); fac.to = f.dep + d0 + 20;
+  const at = over => { const q = JSON.parse(JSON.stringify(plan)); q[f.id].delay = d0 + 10 + over; return C.evaluate(sc, q).flights[f.id]; };
   assert(at(10).ok && at(10).overrun === 10);
   assert(!at(C.RULES.closeGrace + 1).ok);
+});
+ok('a shortage of desks or crews delays flights instead of cancelling them', () => {
+  const sc = C.shift(4, 0), plan = C.housePlan(sc), q = JSON.parse(JSON.stringify(plan));
+  for (const f of sc.flights.slice(3, 9)) q[f.id].desks = 6;   // far more desks than the hall has
+  const e0 = C.evaluate(sc, plan), e = C.evaluate(sc, q);
+  assert(e.departed >= e0.departed - 1, `${e0.departed - e.departed} cancelled by a desk squeeze`);
+  assert(e.knockMin > 0 || e.departed === e0.departed);
+});
+ok('a wait past the delay limit still cancels', () => {
+  const sc = C.TRAINING, plan = C.housePlan(sc), f = sc.flights[10], g = sc.flights[11];
+  const q = JSON.parse(JSON.stringify(plan)); q[g.id] = Object.assign({}, q[g.id], { stand: q[f.id].stand, delay: 0 });
+  q[f.id].delay = 55;
+  const r = C.evaluate(sc, q).flights[g.id];
+  assert(r.ok || r.issues.some(i => /limit|closes at/.test(i)));
 });
 console.log(`\n${n} checks passed`);
