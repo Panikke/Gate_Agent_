@@ -283,11 +283,12 @@ function load(n){
 }
 
 // Editing, with the live-shift locks applied.
-function lockOf(id){const f=known.flights.find(x=>x.id===id);return run?lockAt(f,P()[id],run.c):{state:'free',minDelay:0,desks:0}}
+function lockOf(id){const f=known.flights.find(x=>x.id===id);return run?lockAt(f,P()[id],run.c,known):{state:'free',minDelay:0,desks:0}}
 function apply(id,patch){
   const p=P()[id],L=lockOf(id),np=Object.assign({},p);
   if(L.state==='gone')return;
   if('delay' in patch)np.delay=Math.max(L.minDelay,Math.min(R.maxDelay,patch.delay));
+  if(L.state==='stand'&&L.gateFree&&'gate' in patch)np.gate=patch.gate;
   if(L.state==='free'){for(const k of ['stand','gate'])if(k in patch)np[k]=patch[k];
     if(!L.desks){if('auto' in patch)np.auto=patch.auto;
       if('desks' in patch){np.desks=Math.max(1,Math.min(R.maxDesks,patch.desks));if(!('auto' in patch))np.auto=false}}}
@@ -371,6 +372,7 @@ function quickFixes(f){
     if(!out.some(x=>!x.left))for(const x of fits(known.stands))for(const g of fits(known.gates))if(x.id!==q.stand||g.id!==q.gate)tryP(`${x.id} with gate ${g.id}`,{stand:x.id,gate:g.id});
     if(!L.desks)for(let k=q.desks+1;k<=R.maxDesks;k++)if(tryP(k+' desks',{desks:k,auto:false}))break;
   }
+  if(L.state==='stand'&&L.gateFree)for(const x of fits(known.gates))if(x.id!==q.gate)tryP('Gate '+x.id,{gate:x.id});
   if(q.stand&&q.gate)for(let d=Math.max(q.delay+1,L.minDelay);d<=maxDelayOf(f);d++)if(tryP(`Hold ${d-q.delay} min`,{delay:d}))break;
   return out.sort((a,b)=>a.left-b.left||b.d-a.d).slice(0,3);
 }
@@ -383,11 +385,11 @@ function rowMsg(f,issues,row){const xs=issues.filter(i=>rowOf(i)===row),txt=xs.m
   return `<div class="msg${row==='crew'?' tall':''}"${txt?` title="${esc(txt)}"`:''}>${xs.map(i=>`<span class="bad">${esc(i)}.</span> <span class="todo">${esc(todo(i,f))}</span>`).join(' ')}</div>`}
 function renderEditor(){
   const f=known.flights.find(x=>x.id===sel),p=VP()[f.id],r=ev.flights[f.id],w=ev.win[f.id],L=lockOf(f.id),fz=(FRZ()||{})[f.id]||null;
-  const facLock=L.state!=='free',deskLock=facLock||!!L.desks,iss=fz||result?[]:r.issues,m=row=>rowMsg(f,iss,row);
-  const chips=(kind,list)=>list.map(x=>{const small=CLS[x.cls]<CLS[f.cls],pr=small||facLock?[]:probe(f,kind,x.id);
-    return `<button class="chip${p[kind]===x.id?' on':''}${pr.length?' clash':''}" data-set="${kind}" data-v="${x.id}" ${small||facLock?'disabled':''} title="${esc(small?'Too small for class '+f.cls:pr[0]||'Free')}" aria-pressed="${p[kind]===x.id}">${x.id}<small>${x.remote?'coach':x.cls}</small></button>`}).join('');
+  const facLock=L.state!=='free',gateLock=facLock&&!L.gateFree,deskLock=facLock||!!L.desks,iss=fz||result?[]:r.issues,m=row=>rowMsg(f,iss,row);
+  const chips=(kind,list)=>list.map(x=>{const lk=kind==='gate'?gateLock:facLock,small=CLS[x.cls]<CLS[f.cls],pr=small||lk?[]:probe(f,kind,x.id);
+    return `<button class="chip${p[kind]===x.id?' on':''}${pr.length?' clash':''}" data-set="${kind}" data-v="${x.id}" ${small||lk?'disabled':''} title="${esc(small?'Too small for class '+f.cls:pr[0]||'Free')}" aria-pressed="${p[kind]===x.id}">${x.id}<small>${x.remote?'coach':x.cls}</small></button>`}).join('');
   const lockMsg=fz?(fz.ok?`Departed ${hhmm(fz.dep)}${fz.delay?', '+fz.delay+' min late':''}, ${fz.points} points.`:`Cancelled: ${esc(fz.issues[0]||'')}.`)
-    :L.state==='stand'?'Aircraft is on stand. You can only hold it (add delay).':L.desks?'Check-in has opened, so its desk count is fixed.':'';
+    :L.state==='stand'?(L.gateFree?`Aircraft is on stand. You can still change its gate until boarding starts at ${hhmm(w.gate[0])}, or hold it.`:'Aircraft is on stand and boarding. You can only hold it (add delay).'):L.desks?'Check-in has opened, so its desk count is fixed.':'';
   $('editor').innerHTML=`<div class="ed-h"><b>${f.id}</b><span>${esc(f.dest)} · departs ${hhmm(f.dep)}${p.delay?' → '+hhmm(r.dep):''} · ${f.pax} pax · class ${f.cls}${f.high?' · high priority ★':''}${f.late?' · inbound late':''}</span></div>
   <div class="ctls">
   <div class="fld"><span class="l">Stand</span><div class="chips">${chips('stand',known.stands)}<em class="need">held ${hhmm(w.stand[0])} to ${hhmm(w.stand[1])}${Core.isRemote(known,p.stand)?` · remote: passengers by coach, so the gate is needed ${R.coach} min earlier, −${R.remoteCost} points`:''}</em></div>${m('stand')}</div>
@@ -753,7 +755,7 @@ document.addEventListener('keydown',e=>{
   const f=known.flights.find(x=>x.id===sel),p=P()[sel];if(!f)return;
   if(e.key==='ArrowUp'||e.key==='ArrowDown'){
     const list=(selKind==='gate'?known.gates:known.stands).filter(x=>CLS[x.cls]>=CLS[f.cls]);if(!list.length)return;
-    e.preventDefault();if(lockOf(sel).state!=='free')return;
+    e.preventDefault();{const L=lockOf(sel);if(L.state!=='free'&&!(selKind==='gate'&&L.gateFree))return}
     const i=list.findIndex(x=>x.id===p[selKind]),up=e.key==='ArrowUp';
     const j=i<0?(up?list.length-1:0):Math.max(0,Math.min(list.length-1,i+(up?-1:1)));
     if(list[j].id!==p[selKind])set(sel,{[selKind]:list[j].id});

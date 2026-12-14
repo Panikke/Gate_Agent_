@@ -210,8 +210,9 @@ function scenarioAt(sc, upto) {
   }
   return s;
 }
-// A closure spares any flight whose aircraft was already on stand when it was announced (standStart before c[2]).
-const blockedBy = (fac, w, standStart) => (fac.shuts || []).find(c => w[0] < c[1] && c[0] < w[1] && (standStart === undefined ? w[0] : standStart) >= c[2]);
+// A closure spares any flight that was due on stand by the time it was announced (scheduled stand start at or
+// before c[2]). The scheduled start is used, not the held one: holding a parked aircraft does not un-park it.
+const blockedBy = (fac, w, standStart) => (fac.shuts || []).find(c => w[0] < c[1] && c[0] < w[1] && (standStart === undefined ? w[0] : standStart) > c[2]);
 
 // Industry practice counts a departure within 15 minutes as on time, so the first 15 minutes of delay are free.
 const delayCost = (f, delay) => Math.max(0, delay - RULES.grace) * (f.high ? RULES.delayHigh : RULES.delayNormal);
@@ -245,7 +246,7 @@ function evaluate(sc, plan) {
       if (CLS[fac.cls] < CLS[f.cls]) r.issues.push(Kind + ' ' + id + ' is too small for a class ' + f.cls + ' aircraft');
       if (w[0] < fac.from) r.issues.push(Kind + ' ' + id + ' opens at ' + hhmm(fac.from) + ', but this flight needs it from ' + hhmm(w[0]));
       if (w[1] > fac.to) r.issues.push(Kind + ' ' + id + ' closes at ' + hhmm(fac.to) + ', before this flight is done with it');
-      const c = blockedBy(fac, w, win[f.id].stand[0]); if (c) r.issues.push(Kind + ' ' + id + ' closed ' + hhmm(c[0]) + ' to ' + hhmm(c[1]));
+      const c = blockedBy(fac, w, f.dep - standBefore(f)); if (c) r.issues.push(Kind + ' ' + id + ' closed ' + hhmm(c[0]) + ' to ' + hhmm(c[1]));
       for (const g of sc.flights) if (g.id !== f.id && res[g.id][kind] === id) {
         const v = win[g.id][kind]; if (w[0] < v[1] && v[0] < w[1]) r.issues.push(Kind + ' ' + id + ' clashes with ' + g.id);
       }
@@ -285,7 +286,7 @@ function housePlan(sc, order, deskPref, fixed) {
     for (let m = dep - f.svc; m < dep; m++) team[m]++; }
   const free = (kind, fac, f, dep, standId) => {
     const w = [dep - (kind === 'stand' ? standBefore(f) : gateLead(sc, standId)), dep + RULES.after];
-    return CLS[fac.cls] >= CLS[f.cls] && w[0] >= fac.from && w[1] <= fac.to && !blockedBy(fac, w, dep - standBefore(f)) &&
+    return CLS[fac.cls] >= CLS[f.cls] && w[0] >= fac.from && w[1] <= fac.to && !blockedBy(fac, w, f.dep - standBefore(f)) &&
       !used[kind].some(u => u.id === fac.id && w[0] < u.w[1] && u.w[0] < w[1]) && w;
   };
   for (const f of order || [...sc.flights].sort((a, b) => a.dep - b.dep)) {
@@ -294,7 +295,7 @@ function housePlan(sc, order, deskPref, fixed) {
       const dep = f.dep + d;
       if (sc.runway && deps.some(x => Math.abs(x - dep) < sc.runway)) continue;
       // Remote stands come last in the list, so a contact stand is always preferred when one is free.
-      const s = sc.stands.find(x => free('stand', x, f, dep)), g = s && sc.gates.find(x => free('gate', x, f, dep, s.id));
+      const s = sc.stands.find(x => (!fx || !fx.stand || x.id === fx.stand) && free('stand', x, f, dep)), g = s && sc.gates.find(x => free('gate', x, f, dep, s.id));
       if (!s || !g) continue;
       if (sc.teams) { let ok = true; for (let m = dep - f.svc; m < dep; m++) if (team[m] >= sc.teams) ok = false; if (!ok) continue; }
       const desks = (fx && fx.desks ? [fx.desks] : deskPref || [2, 3, 1, 4, 5, 6]).find(k => { const end = f.open + Math.ceil(f.pax / (sc.rate * k));
@@ -318,7 +319,7 @@ function assign(sc, delays, desks) {
     const lastEnd = {}; list.forEach(x => lastEnd[x.id] = -1);
     const fl = sc.flights.map(f => ({ f, a: f.dep + delays[f.id] - before(f), b: f.dep + delays[f.id] + RULES.after })).sort((x, y) => x.a - y.a);
     for (const { f, a, b } of fl) {
-      const ok = list.filter(x => CLS[x.cls] >= CLS[f.cls] && a >= x.from && b <= x.to && lastEnd[x.id] <= a && !blockedBy(x, [a, b], f.dep + delays[f.id] - standBefore(f)))
+      const ok = list.filter(x => CLS[x.cls] >= CLS[f.cls] && a >= x.from && b <= x.to && lastEnd[x.id] <= a && !blockedBy(x, [a, b], f.dep - standBefore(f)))
         .sort((x, y) => (x.remote ? 1 : 0) - (y.remote ? 1 : 0) || CLS[x.cls] - CLS[y.cls] || lastEnd[y.id] - lastEnd[x.id]);
       if (ok[0]) { plan[f.id][kind] = ok[0].id; lastEnd[ok[0].id] = b; }
     }
@@ -351,12 +352,14 @@ function solve(sc, iters) {
   return { score: best, plan: bestPlan };
 }
 
-// What a planner may still change at minute c. Departed: nothing. On stand: hold it (more delay) only.
-// Otherwise anything, except desks once check-in has opened, and no delay that would put it on stand in the past.
-function lockAt(f, p, c) {
+// What a planner may still change at minute c. Departed: nothing. On stand: hold it (more delay), and move it to
+// another gate until boarding starts, as a real gate can be reassigned up to then. Otherwise anything, except desks
+// once check-in has opened, and no delay that would put it on stand in the past.
+function lockAt(f, p, c, sc) {
   const dep = f.dep + (p.delay || 0);
   if (c >= dep) return { state: 'gone' };
-  if (c >= dep - standBefore(f)) return { state: 'stand', minDelay: p.delay || 0 };
+  if (c >= dep - standBefore(f)) return { state: 'stand', minDelay: p.delay || 0, desks: p.desks,
+    gateFree: c < dep - (sc ? gateLead(sc, p.stand) : RULES.gateBefore) };
   return { state: 'free', minDelay: Math.max(0, c + 1 - (f.dep - standBefore(f))), desks: c >= f.open ? p.desks : 0 };
 }
 
@@ -371,15 +374,17 @@ const changed = (a, b) => Object.keys(b).filter(id => { const x = a[id] || {}, y
 function repair(s, plan, c, iters, seed, limit) {
   let x = seed; const rnd = () => (x = (x * 1664525 + 1013904223) >>> 0) / 4294967296;
   const e = evaluate(s, plan), locks = {}, free = [], broken = [];
-  for (const f of s.flights) { locks[f.id] = lockAt(f, plan[f.id], c);
-    if (locks[f.id].state === 'free') { free.push(f); if (!e.flights[f.id].ok) broken.push(f); } }
+  // A flight on stand can still be re-planned before boarding, but only its gate and hold: its stand stays.
+  for (const f of s.flights) { const L = locks[f.id] = lockAt(f, plan[f.id], c, s);
+    if (L.state === 'free' || L.gateFree) { free.push(f); if (!e.flights[f.id].ok) broken.push(f); } }
   if (!broken.length) return plan;
   const byDep = a => a.slice().sort((p, q) => p.dep - q.dep), prefs = [[2, 3, 1, 4, 5, 6], [1, 2, 3, 4, 5, 6], [3, 2, 4, 1, 5, 6]];
   let best = plan, bestV = e.score;
   const tryOne = (sub, pref) => {
     const ids = new Set(sub.map(f => f.id)), fixed = {};
     for (const f of s.flights) { const L = locks[f.id];
-      fixed[f.id] = ids.has(f.id) ? { minDelay: L.minDelay, desks: L.desks } : { all: true, plan: plan[f.id] }; }
+      fixed[f.id] = !ids.has(f.id) ? { all: true, plan: plan[f.id] } : L.state === 'stand' ? { minDelay: L.minDelay, desks: L.desks, stand: plan[f.id].stand }
+        : { minDelay: L.minDelay, desks: L.desks }; }
     const np = housePlan(s, sub, pref, fixed);
     if (changed(plan, np).length > limit) return;
     const v = evaluate(s, np).score; if (v > bestV) { bestV = v; best = np; }

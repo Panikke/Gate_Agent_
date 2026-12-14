@@ -101,4 +101,18 @@ ok('every wave can get every flight away, before and after its disruptions', () 
     }
   }
 });
+ok('a closure announced as an aircraft reaches its stand spares it, even if it is then held', () => {
+  const sc = JSON.parse(JSON.stringify(C.TRAINING)), plan = C.housePlan(sc), f = sc.flights[6], p = plan[f.id];
+  const start = f.dep + p.delay - C.standBefore(f);
+  sc.events = [{ at: start, kind: 'closure', fac: p.stand, from: start + 5, to: start + 60 }];
+  const lock = C.lockAt(f, p, start, sc);
+  assert.strictEqual(lock.state, 'stand');
+  plan[f.id] = Object.assign({}, p, { delay: p.delay + 10 });
+  assert(!C.evaluate(C.scenarioAt(sc, Infinity), plan).flights[f.id].issues.some(i => i.includes('closed')));
+});
+ok('a flight on stand can change gate until boarding, not after', () => {
+  const f = C.TRAINING.flights.find(x => x.cls === 'L'), p = { stand: 'S4', gate: 'B1', delay: 0, desks: 2 }, gs = f.dep - C.RULES.gateBefore;
+  assert(C.lockAt(f, p, gs - 1, C.TRAINING).gateFree);
+  assert(!C.lockAt(f, p, gs, C.TRAINING).gateFree);
+});
 console.log(`\n${n} checks passed`);
