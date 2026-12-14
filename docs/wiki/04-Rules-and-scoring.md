@@ -32,12 +32,6 @@ A flight that breaks any rule at the moment it departs is cancelled.
 | Extra passengers | Announced before check-in opens, so you can add desks in time |
 | What you can change | Anything on a flight whose aircraft is not yet on stand. Desks are fixed once check-in opens. An aircraft on stand can only be held with more delay |
 
-## Knock-on delays
-
-When something a flight needs is still taken, the flight waits for it instead of being cancelled: a stand or gate still occupied, too few check-in desks free, no turnaround crew free, the next runway slot in fog, or a stand or gate not yet open or closed. The wait is a knock-on delay. It shows in amber in the flight panel, on the timeline and on the board ("Wait +12"), it is charged like any other delay, and it can push later flights back too.
-
-A flight is only cancelled when its wait would take it past its delay limit (60 minutes of crew duty, or less with an ATC slot or a crew short of hours), or past the end-of-morning grace, or when it has no stand, gate or desks, or one too small for the aircraft.
-
 ## Points
 
 | Event | Points |
