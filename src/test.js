@@ -115,4 +115,11 @@ ok('a flight on stand can change gate until boarding, not after', () => {
   assert(C.lockAt(f, p, gs - 1, C.TRAINING).gateFree);
   assert(!C.lockAt(f, p, gs, C.TRAINING).gateFree);
 });
+ok('a flight may run up to 15 minutes past closing, at a cost, but no more', () => {
+  const sc = JSON.parse(JSON.stringify(C.TRAINING)), plan = C.housePlan(sc), f = sc.flights[sc.flights.length - 1];
+  const fac = sc.stands.find(x => x.id === plan[f.id].stand), at = over => { const q = JSON.parse(JSON.stringify(plan));
+    q[f.id].delay = fac.to + over - C.RULES.after - f.dep; return C.evaluate(sc, q).flights[f.id]; };
+  assert(at(10).ok && at(10).overrun === 10);
+  assert(!at(C.RULES.closeGrace + 1).ok);
+});
 console.log(`\n${n} checks passed`);

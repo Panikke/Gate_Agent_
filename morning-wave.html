@@ -247,7 +247,7 @@ const hhmm = m => String(Math.floor(m / 60)).padStart(2, '0') + ':' + String(m %
 const RULES = { stand: { S: 35, M: 45, L: 75 }, gateBefore: 35, gateClose: 20, after: 10, openBefore: 120,
   close: { S: 45, M: 45, L: 60 }, slotWindow: 15, maxDelay: 60, maxDesks: 6,
   ptsNormal: 100, ptsHigh: 150, grace: 15, delayNormal: 1, delayHigh: 2, failBase: 100, deskBonus: 10,
-  coach: 15, remoteCost: 20, fogGap: 4 };
+  coach: 15, remoteCost: 20, fogGap: 4, closeGrace: 15, overrunCost: 3 };
 const standBefore = f => RULES.stand[f.cls], closeBefore = f => RULES.close[f.cls];
 // A cancellation costs a base amount plus a point per passenger stranded, as compensation and rebooking would.
 const failCost = f => RULES.failBase + f.pax;
@@ -484,7 +484,9 @@ function evaluate(sc, plan) {
       const fac = list.find(x => x.id === id);
       if (CLS[fac.cls] < CLS[f.cls]) r.issues.push(Kind + ' ' + id + ' is too small for a class ' + f.cls + ' aircraft');
       if (w[0] < fac.from) r.issues.push(Kind + ' ' + id + ' opens at ' + hhmm(fac.from) + ', but this flight needs it from ' + hhmm(w[0]));
-      if (w[1] > fac.to) r.issues.push(Kind + ' ' + id + ' closes at ' + hhmm(fac.to) + ', before this flight is done with it');
+      // End of the day: a flight may run up to 15 minutes past a stand's or gate's closing time, at a cost per minute.
+      if (w[1] > fac.to + RULES.closeGrace) r.issues.push(Kind + ' ' + id + ' closes at ' + hhmm(fac.to) + ', and this flight would need it until ' + hhmm(w[1]) + ', more than ' + RULES.closeGrace + ' min past closing');
+      else if (w[1] > fac.to) r.overrun = Math.max(r.overrun || 0, w[1] - fac.to);
       const c = blockedBy(fac, w, f.dep - standBefore(f)); if (c) r.issues.push(Kind + ' ' + id + ' closed ' + hhmm(c[0]) + ' to ' + hhmm(c[1]));
       for (const g of sc.flights) if (g.id !== f.id && res[g.id][kind] === id) {
         const v = win[g.id][kind]; if (w[0] < v[1] && v[0] < w[1]) r.issues.push(Kind + ' ' + id + ' clashes with ' + g.id);
@@ -499,8 +501,8 @@ function evaluate(sc, plan) {
       const busy = sc.flights.filter(g => g.id !== f.id && res[g.id].stand && res[g.id].gate && m >= res[g.id].dep - g.svc && m < res[g.id].dep).map(g => g.id);
       r.issues.push(`Needs a turnaround crew at ${hhmm(m)}, but all ${sc.teams} are busy (${busy.join(', ')})`); break; }
     r.ok = r.issues.length === 0;
-    r.remote = isRemote(sc, r.stand);
-    r.points = r.ok ? Math.max(0, (f.high ? RULES.ptsHigh : RULES.ptsNormal) - delayCost(f, r.delay) - (r.remote ? RULES.remoteCost : 0)) : -failCost(f);
+    r.remote = isRemote(sc, r.stand); r.overrun = r.overrun || 0;
+    r.points = r.ok ? Math.max(0, (f.high ? RULES.ptsHigh : RULES.ptsNormal) - delayCost(f, r.delay) - (r.remote ? RULES.remoteCost : 0) - r.overrun * RULES.overrunCost) : -failCost(f);
   }
   const peak = Math.max(...load), all = sc.flights.map(f => res[f.id]);
   const departed = all.filter(r => r.ok).length, onTime = all.filter(r => r.ok && r.delay <= RULES.grace).length;
@@ -525,7 +527,7 @@ function housePlan(sc, order, deskPref, fixed) {
     for (let m = dep - f.svc; m < dep; m++) team[m]++; }
   const free = (kind, fac, f, dep, standId) => {
     const w = [dep - (kind === 'stand' ? standBefore(f) : gateLead(sc, standId)), dep + RULES.after];
-    return CLS[fac.cls] >= CLS[f.cls] && w[0] >= fac.from && w[1] <= fac.to && !blockedBy(fac, w, f.dep - standBefore(f)) &&
+    return CLS[fac.cls] >= CLS[f.cls] && w[0] >= fac.from && w[1] <= fac.to + RULES.closeGrace && !blockedBy(fac, w, f.dep - standBefore(f)) &&
       !used[kind].some(u => u.id === fac.id && w[0] < u.w[1] && u.w[0] < w[1]) && w;
   };
   for (const f of order || [...sc.flights].sort((a, b) => a.dep - b.dep)) {
@@ -558,7 +560,7 @@ function assign(sc, delays, desks) {
     const lastEnd = {}; list.forEach(x => lastEnd[x.id] = -1);
     const fl = sc.flights.map(f => ({ f, a: f.dep + delays[f.id] - before(f), b: f.dep + delays[f.id] + RULES.after })).sort((x, y) => x.a - y.a);
     for (const { f, a, b } of fl) {
-      const ok = list.filter(x => CLS[x.cls] >= CLS[f.cls] && a >= x.from && b <= x.to && lastEnd[x.id] <= a && !blockedBy(x, [a, b], f.dep - standBefore(f)))
+      const ok = list.filter(x => CLS[x.cls] >= CLS[f.cls] && a >= x.from && b <= x.to + RULES.closeGrace && lastEnd[x.id] <= a && !blockedBy(x, [a, b], f.dep - standBefore(f)))
         .sort((x, y) => (x.remote ? 1 : 0) - (y.remote ? 1 : 0) || CLS[x.cls] - CLS[y.cls] || lastEnd[y.id] - lastEnd[x.id]);
       if (ok[0]) { plan[f.id][kind] = ok[0].id; lastEnd[ok[0].id] = b; }
     }
@@ -851,7 +853,7 @@ function renderEditor(){
   $('editor').innerHTML=`<div class="ed-h"><b>${f.id}</b><span>${esc(f.dest)} · departs ${hhmm(f.dep)}${p.delay?' → '+hhmm(r.dep):''} · ${f.pax} pax · class ${f.cls}${f.high?' · high priority ★':''}${f.late?' · inbound late':''}</span></div>
   <div class="ctls">
   <div class="fld"><span class="l">Stand</span><div class="chips">${chips('stand',known.stands)}<em class="need">held ${hhmm(w.stand[0])} to ${hhmm(w.stand[1])}${Core.isRemote(known,p.stand)?` · remote: passengers by coach, so the gate is needed ${R.coach} min earlier, −${R.remoteCost} points`:''}</em></div>${m('stand')}</div>
-  <div class="fld"><span class="l">Gate</span><div class="chips">${chips('gate',known.gates)}<em class="need">held ${hhmm(w.gate[0])} to ${hhmm(w.gate[1])} · gate closes ${hhmm(r.dep-R.gateClose)}</em></div>${m('gate')}</div>
+  <div class="fld"><span class="l">Gate</span><div class="chips">${chips('gate',known.gates)}<em class="need">held ${hhmm(w.gate[0])} to ${hhmm(w.gate[1])} · gate closes ${hhmm(r.dep-R.gateClose)}${r.overrun?` · runs ${r.overrun} min past closing, −${r.overrun*R.overrunCost} points`:''}</em></div>${m('gate')}</div>
   <div class="fld"><span class="l">Desks</span><div class="step"><button data-desk="-1" aria-label="Fewer desks" ${p.desks<=1||deskLock?'disabled':''}>−</button><b>${p.desks}</b><button data-desk="1" aria-label="More desks" ${p.desks>=R.maxDesks||deskLock?'disabled':''}>+</button><button class="chip${p.auto!==false?' on':''}" data-auto="1" ${deskLock?'disabled':''} aria-pressed="${p.auto!==false}" title="Automatic: the fewest desks that finish check-in in time">Auto</button><em>check-in ${hhmm(f.open)} to ${hhmm(r.ciEnd)}, closes ${hhmm(r.close)} · needs at least ${minDesks(known,f,p.delay)}</em></div>${m('desks')}</div>
   <div class="fld"><span class="l">Delay</span><div class="step"><button data-delay="-5" ${p.delay-1<L.minDelay||fz?'disabled':''}>−5</button><button data-delay="-1" ${p.delay-1<L.minDelay||fz?'disabled':''}>−1</button><b>+${p.delay}</b><button data-delay="1" ${p.delay>=R.maxDelay||fz?'disabled':''}>+1</button><button data-delay="5" ${p.delay>=R.maxDelay||fz?'disabled':''}>+5</button><em>first ${R.grace} min free, then ${f.high?R.delayHigh:R.delayNormal} pt${f.high?'s':''} a minute${p.delay>R.grace?` · costing ${Core.delayCost(f,p.delay)}`:''}${f.slotMax!==undefined?` · ATC slot: at most +${f.slotMax}`:''}${f.crew!==undefined?` · crew out of hours after +${f.crew}`:''}</em></div>${m('delay')}</div>
   ${known.teams?`<div class="fld"><span class="l">Crew</span><em class="need">needs a turnaround crew ${hhmm(r.dep-f.svc)} to ${hhmm(r.dep)} (its last ${f.svc} min) · ${known.teams} crews on duty; delay the flight to move this later</em>${m('crew')}</div>`:''}
@@ -872,7 +874,7 @@ function todo(i,f){let m;
   if(/^No gate/.test(i))return 'Pick a gate above.';
   if(/too small/.test(i))return `Pick one marked ${f.cls}${f.cls==='L'?'':' or larger'}.`;
   if(/ opens at /.test(i))return 'Hold the flight, or pick one that is open earlier.';
-  if(/ closes at /.test(i))return 'Pick another stand or gate.';
+  if(/ closes at /.test(i))return `Cut its hold, or pick a stand or gate that stays open later (up to ${R.closeGrace} min past closing is allowed at ${R.overrunCost} points a minute).`;
   if(/ closed /.test(i))return 'Move it to another stand or gate, or hold it past the closure.';
   if((m=/clashes with (\S+)/.exec(i)))return `Move this flight or ${m[1]}, or hold one of them.`;
   if(/^Crew out of hours/.test(i))return 'Cut its delay to that limit.';
@@ -1009,7 +1011,7 @@ function renderBar(){
 function debrief(){
   const r=result,m=medal(r.score),fl=known.flights;
   const loss=fl.map(f=>{const z=run0.frozen[f.id],max=f.high?R.ptsHigh:R.ptsNormal;
-    return z.ok?{f,lost:max-z.points,why:z.delay?`held ${z.delay} min, ${z.delay-R.grace} past the 15 free${f.high?' (priority, double rate)':''}`:''}:{f,lost:max+failCost(f),why:'cancelled: '+(z.issues[0]||'')}}).filter(x=>x.lost>0).sort((a,b)=>b.lost-a.lost).slice(0,3);
+    return z.ok?{f,lost:max-z.points,why:[z.delay>R.grace?`held ${z.delay} min, ${z.delay-R.grace} past the 15 free${f.high?' (priority, double rate)':''}`:'',z.remote?`remote stand (−${R.remoteCost})`:'',z.overrun?`ran ${z.overrun} min past closing (−${z.overrun*R.overrunCost})`:''].filter(Boolean).join('; ')}:{f,lost:max+failCost(f),why:'cancelled: '+(z.issues[0]||'')}}).filter(x=>x.lost>0).sort((a,b)=>b.lost-a.lost).slice(0,3);
   const issues=fl.map(f=>run0.frozen[f.id]).filter(z=>!z.ok).flatMap(z=>z.issues);
   const prioDelay=fl.filter(f=>f.high&&run0.frozen[f.id].ok).reduce((a,f)=>a+Math.max(0,run0.frozen[f.id].delay-R.grace),0);
   // Delay by cause, in IATA delay codes: what a real ops log would record for each minute.
@@ -1102,7 +1104,7 @@ function resume(timedOut){if(!run||!run.paused)return;if(timedOut)run.log.push({
 function freeze(){
   let changed=false;const e=evaluate(scenarioAt(sc,run.c),run.plan);
   for(const f of sc.flights){const r=e.flights[f.id];if(run.frozen[f.id]||run.c<r.dep)continue;
-    run.frozen[f.id]={ok:r.ok,points:r.points,issues:r.issues.slice(),delay:r.delay,dep:r.dep};changed=true;
+    run.frozen[f.id]={ok:r.ok,points:r.points,issues:r.issues.slice(),delay:r.delay,dep:r.dep,overrun:r.overrun,remote:r.remote};changed=true;
     run.log.push(r.ok?{t:r.dep,s:`${f.id} departed${r.delay?' '+r.delay+' min late':' on time'}.`}:{t:r.dep,s:`${f.id} cancelled: ${r.issues[0]}.`,k:'bad'});}
   return changed;
 }
@@ -1223,6 +1225,7 @@ document.addEventListener('keydown',e=>{
 });
 document.addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&!e.shiftKey&&e.key.toLowerCase()==='z'&&!/INPUT|SELECT|TEXTAREA/.test(e.target.tagName)){e.preventDefault();undo()}});
 $('rules').innerHTML=[`Aircraft classes run S, M, L. A bigger stand or gate takes a smaller aircraft, never the reverse.`,
+`Stands and gates close at the end of the morning. A flight pushed late may still use one for up to ${R.closeGrace} minutes past closing, at ${R.overrunCost} points a minute; any later and it is cancelled.`,
 `From shift 9, remote stands R1 and R2 are always free and take any aircraft. Passengers go out by coach, so the gate is needed ${R.coach} minutes earlier (from ${R.gateBefore+R.coach} before departure) and each flight there costs ${R.remoteCost} points.`,
 `From shift 10, each shift has conditions, announced at the top: one on shifts 10 and 11, two from shift 12. Fog: one departure every ${R.fogGap} minutes. Staff sickness: 2 fewer desks until 08:30. Summer peak: 20% more passengers. Pier works: one gate shut all morning. VIP movement: a stand needed for an hour at short notice.`,
 `A stand is held for the turnaround: from ${R.stand.S} minutes before departure for class S, ${R.stand.M} for M and ${R.stand.L} for L, to ${R.after} after. A gate is held from ${R.gateBefore} before to ${R.after} after, and closes to passengers ${R.gateClose} minutes before departure. No overlaps, and nothing while a facility is shut (grey, or hatched when closed by a disruption).`,

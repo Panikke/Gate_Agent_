@@ -7,6 +7,7 @@
 | Aircraft size | Classes run S, M, L. A bigger stand or gate can take a smaller aircraft, never the reverse |
 | Stand time | A stand is held for the turnaround: from 35 minutes before departure for class S, 45 for M and 75 for L, until 10 minutes after |
 | Gate time | A gate is held from 35 minutes before departure until 10 minutes after |
+| End of the morning | Stands and gates close at the end of the morning. A flight pushed late may still use one for up to 15 minutes past closing, at 3 points a minute; later than that and it is cancelled |
 | No sharing | A stand or gate cannot serve two flights whose times overlap |
 | Opening hours | Nothing can use a stand or gate while it is shut (grey on the timeline) |
 | Gate close | The gate closes to passengers 20 minutes before departure, as at British Airways' Gatwick gates |
