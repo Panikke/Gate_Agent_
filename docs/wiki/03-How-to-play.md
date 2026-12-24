@@ -71,7 +71,7 @@ A shift in progress is saved. If you close the page or reload it, it comes back 
 
 ## The daily shift
 
-Pick **Daily shift** from the shift menu. It is the same for everyone on that date and harder towards the weekend. Your first finished run is the one that counts; after that you can practise it. It keeps a count of days in a row and gives you a line to copy and share. It does not unlock shifts.
+Pick **Daily shift** from the shift menu. It is the same for everyone on that date and harder towards the weekend. Your first run is the one that counts, and giving it up scores 0; after that you can practise it. It keeps a count of days in a row and gives you a line to copy and share. It does not unlock shifts.
 
 ## The other buttons
 
