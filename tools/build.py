@@ -6,7 +6,7 @@ for hosts that add their own (such as a claude.ai artifact).
 """
 import pathlib, sys
 r = pathlib.Path(__file__).resolve().parent.parent
-core = (r/'src/core.js').read_text().replace("if (typeof module !== 'undefined') module.exports = Core;", "")
+core = 'const WAVE_LIST = ' + (r/'src/waves.json').read_text().strip() + ';\n' + (r/'src/core.js').read_text().replace("if (typeof module !== 'undefined') module.exports = Core;", "")
 page = (r/'src/page.html').read_text().replace('/*CORE*/', core)
 head, _, body = page.partition('<div class="wrap">')
 doc = ('<!doctype html>\n<html lang="en-GB">\n<head>\n<meta charset="utf-8">\n'

@@ -1,6 +1,6 @@
 # Morning Wave
 
-A solo puzzle game about planning an airport's morning departures. You give each flight a stand, a gate and check-in desks, decide which flights take a delay, then start the shift. Things go wrong while it runs, as they do at a real airport: late aircraft, stands out of use, extra passengers, ATC slots, crews short of hours. You re-plan against the clock, and get a debrief at the end. Each shift you clear unlocks a harder one.
+A solo puzzle game about planning an airport's morning departures. You give each flight a stand, a gate and check-in desks, decide which flights take a delay, then start the shift. Things go wrong while it runs, as they do at a real airport: late aircraft, stands out of use, extra passengers, ATC slots, crews short of hours. You re-plan against the clock, and get a debrief at the end. Each shift you clear unlocks a harder one, and the airport grows as you go: from a regional field with 5 stands to a hub with three piers and nearly 30 flights. There is also a daily shift, new each day.
 
 It is one web page. There is nothing to install and no account to make.
 

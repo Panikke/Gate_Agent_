@@ -43,7 +43,7 @@ select{background:var(--surface);border:1px solid var(--line);border-radius:4px;
 .col{display:flex;flex-direction:column;gap:14px;min-width:0}
 .board{background:var(--board);color:var(--board-ink);border-radius:4px;padding:10px 6px;font:13px/1.2 var(--data);font-variant-numeric:tabular-nums}
 .board .hd,.board .row{display:grid;grid-template-columns:3.6em 4.4em minmax(0,1fr) 1.2em 2em 2em 6.4em;gap:6px;align-items:center;padding:5px 6px}
-.board .hd{color:var(--board-dim);font-size:11px;text-transform:uppercase;letter-spacing:.08em;border-bottom:1px solid var(--board-line)}
+.board .hd>span{font-size:11px;letter-spacing:.02em}.board .hd{color:var(--board-dim);text-transform:uppercase;letter-spacing:.08em;border-bottom:1px solid var(--board-line)}
 .board .row{width:100%;text-align:left;background:none;border:0;border-bottom:1px solid var(--board-line);border-radius:0;color:inherit;font:inherit;min-height:34px}
 .board .row:hover{background:var(--board-line)}
 .board .row.sel{background:var(--accent);color:var(--accent-ink)}
@@ -82,7 +82,7 @@ select{background:var(--surface);border:1px solid var(--line);border-radius:4px;
 .tl-scroll{overflow-x:auto}
 .tl{min-width:700px;position:relative;font:11px var(--data)}
 .tl .r{display:grid;grid-template-columns:48px minmax(0,1fr);align-items:stretch}
-.tl .lab{padding:6px 0;color:var(--muted);white-space:nowrap}.tl .lab b{color:var(--ink)}
+.tl .lab[data-long]{font-size:11px;letter-spacing:-.04em}.tl .lab{padding:6px 0;color:var(--muted);white-space:nowrap}.tl .lab b{color:var(--ink)}
 .tl .trk{position:relative;height:28px;border-top:1px solid var(--line);background:repeating-linear-gradient(90deg,transparent 0,transparent calc(100%/14 - 1px),var(--line) calc(100%/14 - 1px),var(--line) calc(100%/14));cursor:pointer}
 .tl .shut{position:absolute;top:0;bottom:0;background:var(--shut);opacity:.9}
 .tl .blk{position:absolute;top:3px;bottom:3px;border:0;border-radius:2px;padding:0 4px;min-height:0;font:11px/22px var(--data);overflow:hidden;white-space:nowrap;text-align:left;background:var(--blk-ok);color:var(--blk-ok-ink)}
@@ -207,11 +207,35 @@ body{padding-bottom:calc(84px + env(safe-area-inset-bottom,0px))}
 .desk,.desk.mapmode{grid-template-columns:minmax(0,1fr);grid-template-areas:none}.desk .a-board,.desk .a-tl,.desk .a-ed{grid-area:auto}
 .desk[data-tab=board] .a-tl,.desk[data-tab=board] .a-ed,.desk[data-tab=ed] .a-board,.desk[data-tab=ed] .a-tl,.desk[data-tab=tl] .a-board,.desk[data-tab=tl] .a-ed{display:none}
 .hdr{gap:8px 16px}.hdr h1{font-size:26px}.hdr .ctl{flex:1 1 100%}.hdr .ctl button.go{margin-left:auto}}
-@media (max-width:520px){.desk .board .hd,.desk .board .row{grid-template-columns:3.3em 4.3em minmax(0,1fr) 2.3em 2.6em 6.8em;gap:5px;font-size:12px}.desk .board .hd{letter-spacing:.02em;font-size:10px}.board .cls{display:none}}
+@media (max-width:520px){.desk .board .hd,.desk .board .row{grid-template-columns:3.3em 4.3em minmax(0,1fr) 2.3em 2.6em 6.8em;gap:5px;font-size:12px}.desk .board .hd>span{letter-spacing:0;font-size:10px}.board .cls{display:none}}
 /* Touch screens: every control at least 44 px tall. */
 @media (pointer:coarse){button,select{min-height:44px}.chip{min-height:44px;min-width:50px}.step button{min-width:44px}
 .board .row{min-height:44px}.tl .trk[data-row=stand]{height:48px}.tl .r.thin .trk{height:34px}.tl .r.thin .blk{line-height:28px;font-size:11px}.tl .r.none .trk .blk{height:40px!important}
 .map .scrub input{min-height:44px}.alert .hit button{min-height:44px}}
+.pier{display:inline-block;font:700 9px/13px var(--data);font-style:normal;min-width:13px;text-align:center;border-radius:2px;margin-left:3px;color:#fff;background:#2f6db3}.pier.pB{background:#7a4fa3}.pier.pC{background:#17756f}
+.tl .none.slim .blk>span{padding-top:0;line-height:17px}
+.tl.dense .trk[data-row=stand]{height:35px}.tl.dense .blk>span{line-height:14px;padding-top:0}
+.tl .shut.half{background:repeating-linear-gradient(45deg,var(--shut) 0 4px,transparent 4px 8px)}
+.tl .gap{position:absolute;top:0;bottom:0;display:grid;place-items:center;font:600 10px var(--data);color:var(--muted);pointer-events:none;z-index:1}.gapk{font:600 11px var(--data);border:1px solid var(--line);padding:0 4px;border-radius:2px}
+.tl .r.thin .gap{font-size:9px}
+/* Editor: label, times and controls stacked so stand, gate and delay all fit on a laptop screen. */
+#editor .fld{grid-template-columns:minmax(0,1fr);gap:5px}#editor .fld>.l{display:flex;gap:10px;align-items:baseline;justify-content:space-between}
+#editor .fld>.l em{font:400 12px var(--body);text-transform:none;letter-spacing:0;text-align:right}
+#editor .fld .chips{gap:5px}#editor .chip{min-width:0;flex:1 1 44px;padding:4px 3px;max-width:66px}
+/* Fixed heights: a problem appearing must never move the buttons under the pointer. */
+#editor .fld .msg,#editor .fld .msg.tall{grid-column:auto;font-size:12.5px;line-height:1.35;height:4.1em;display:block;overflow-y:auto;scrollbar-width:thin}#editor .fld .msg.short{height:2.75em}
+@media (max-width:760px){#editor .fld .msg,#editor .fld .msg.tall{height:2.75em}}#editor .ed-h span{min-height:2.9em}
+#editor .ctls .step em{flex-basis:auto;min-height:0;flex:1 1 100%}
+.nextp{border-color:var(--accent);font-weight:600}
+.brief .note ul{margin:4px 0 0;padding-left:18px;font-weight:400;color:var(--ink);display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:3px 32px}.brief .intro b{color:var(--ink)}
+/* Points as flights leave. */
+.pops{position:fixed;z-index:40;left:50%;transform:translateX(-50%);bottom:18px;display:flex;flex-direction:column;gap:6px;align-items:center;pointer-events:none}
+.pop{background:var(--board);color:#5fd79f;font:700 14px var(--data);padding:7px 12px;border-radius:4px;border-left:4px solid #5fd79f;animation:pop 2.2s ease-out forwards}.pop.bad{color:#ff8479;border-color:#ff8479}.pop.info{color:var(--board-ink);border-color:var(--accent)}
+@keyframes pop{0%{opacity:0;transform:translateX(24px)}10%,75%{opacity:1;transform:none}100%{opacity:0}}
+@media (prefers-reduced-motion:reduce){.pop{animation:none}}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.share{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.share code{font:13px var(--data);background:var(--bg);padding:6px 10px;border-radius:4px;user-select:all}
+@media (max-width:760px){.pops{bottom:calc(84px + env(safe-area-inset-bottom,0px))}}
 </style>
 </head>
 <body>
@@ -219,24 +243,27 @@ body{padding-bottom:calc(84px + env(safe-area-inset-bottom,0px))}
   <header class="hdr">
     <h1>Morning Wave</h1>
     <select id="scn" aria-label="Shift"></select>
-    <div class="score" id="score"></div><div class="ladder" id="ladder"></div>
+    <div class="score" id="score" aria-live="off"></div><div class="ladder" id="ladder"></div>
     <div class="grow"></div>
-    <div class="ctl"><button id="undo" disabled title="Undo (Ctrl+Z)">Undo</button><button id="reroll" hidden title="Swaps in a different set of flights at this shift. Your plan for this wave is not kept.">Deal a new wave</button><button id="clear" title="Removes every stand, gate and hold. Undo brings them back.">Clear plan</button><button id="house" title="Replaces your plan with the house controller's. Undo brings yours back.">Use the house plan</button><button id="run" class="go">Start the shift</button></div>
+    <div class="ctl"><button id="undo" disabled title="Undo (Ctrl+Z)">Undo</button><button id="reroll" hidden title="Swaps in a different set of flights at this shift. Your plan for this wave is not kept.">Deal a new wave</button><button id="clear" title="Removes every stand, gate and hold. Undo brings them back.">Clear plan</button> <button id="easy" hidden title="Puts the half of the flights that leave at quieter times on a free stand and gate, around what you have placed. The rush is yours.">Place the quieter half</button><button id="house" title="Replaces your plan with the house controller's. Undo brings yours back.">Use the house plan</button><button id="run" class="go">Start the shift</button></div>
   </header>
   <details class="brief" id="brief" open><summary>Briefing <span class="sum" id="bsum"></span></summary>
-  <p class="intro">Get every departure off the apron. Each bar is one flight on its stand, labelled with its gate; the dark end is when it needs a turnaround crew. Red, striped bars with a ! mark a problem: select the flight and fix it yourself (or ask for a hint), drag the bar, or use the arrow keys (up and down change stand or gate, left and right change time). Then start the shift and handle what goes wrong.</p>
+  <p class="intro"><b>Get every flight away.</b> Give each one a stand and a gate, and hold it if it has to wait. Red striped bars have a problem: a flight that still has one when it is due to leave is cancelled.</p>
+  <p class="intro"><b>Then leave room for trouble.</b> Something will go wrong, and you will not know what until it happens. The number between two bars is the minutes to spare before they clash. When there is no red left, start the shift.</p>
   <div class="note" id="note" hidden></div>
   </details>
-  <div class="alert" id="alert" hidden></div>
+  <div class="alert" id="alert" hidden></div><div class="sr" id="say" role="alert"></div>
   <div id="result"></div>
   <div class="desk" data-tab="board">
     <div class="col a-board"><div class="board" id="board"></div><div class="panel" id="logp" hidden><h2>Shift log</h2><ul class="log" id="log"></ul></div></div>
-    <div class="panel a-tl"><div class="vt"><h2>Stand plan</h2><div class="ctl" role="group" aria-label="View"><button data-map="0" id="vt0" class="on" aria-pressed="true">Timeline</button><button data-map="1" id="vt1" aria-pressed="false">Apron map</button></div></div><div class="key" id="tlkey"><span><i style="background:var(--blk-ok)"></i>stand time</span><span><i style="background:color-mix(in srgb,var(--ink) 30%,var(--blk-ok))"></i>turnaround crew</span><span><i class="kbad"></i>problem (striped, marked !)</span><span><b>S M L</b> aircraft size, after the flight number; rows show the biggest size each stand or gate takes</span><span><i style="background:repeating-linear-gradient(135deg,var(--shut) 0 4px,var(--bad) 4px 6px)"></i>closed</span></div><div class="tl-scroll"><div class="tl" id="tl"></div></div></div>
+    <div class="panel a-tl"><div class="vt"><h2>Stand plan</h2><div class="ctl" role="group" aria-label="View"><button data-map="0" id="vt0" class="on" aria-pressed="true">Timeline</button><button data-map="1" id="vt1" aria-pressed="false">Apron map</button></div></div><div class="key" id="tlkey"><span><i style="background:var(--blk-ok)"></i>stand time</span><span id="kcrew"><i style="background:color-mix(in srgb,var(--ink) 30%,var(--blk-ok))"></i>turnaround crew</span><span><i class="kbad"></i>problem (striped, marked !)</span><span><b>S M L</b> aircraft size, after the flight number; rows show the biggest size each stand or gate takes</span><span><i style="background:repeating-linear-gradient(135deg,var(--shut) 0 4px,var(--bad) 4px 6px)"></i>closed</span><span><b class="gapk">12</b> minutes to spare</span></div><div class="tl-scroll"><div class="tl" id="tl"></div></div></div>
     <div class="col a-ed"><div class="panel" id="editor"></div><div class="panel"><details id="how"><summary>Rules and scoring</summary><ul id="rules"></ul></details></div></div>
   </div>
+  <div class="pops" id="pops" role="status" aria-live="polite"></div>
   <nav class="tabs" id="tabs" aria-label="Show"><button data-tab="board">Board<span class="n" id="tabn" hidden></span></button><button data-tab="ed">Flight</button><button data-tab="tl">Stand plan</button></nav>
 </div>
 <script>
+const WAVE_LIST = {"ladder":{"0":[[0,[[1,1463,1679,1895],[4,1356,1629,1901],[5,1356,1594,1832],[7,1500,1688,1876],[8,1507,1701,1895],[10,1356,1587,1818]]]],"1":[[8,[[5,1027,1251,1475],[7,1027,1251,1475],[14,1027,1255,1483],[15,1007,1237,1467],[16,1027,1251,1475]]],[16,[[2,1006,1147,1287],[6,963,1145,1327],[9,963,1139,1314],[12,1006,1156,1305],[18,963,1144,1324]]],[21,[[1,1055,1238,1421],[5,1055,1286,1517],[7,1031,1274,1516],[8,1055,1280,1505],[10,1055,1292,1528]]],[337,[[2,772,939,1106],[10,813,960,1106],[11,813,955,1096],[12,772,938,1103],[14,824,962,1099]]],[361,[[1,957,1105,1253],[9,880,1050,1219],[12,957,1110,1263],[14,940,1125,1309],[20,945,1088,1231]]],[362,[[2,853,1044,1235],[5,890,1075,1259],[8,890,1073,1255],[11,900,1098,1295],[13,890,1074,1257]]]],"2":[[4,[[1,1069,1283,1496],[4,1099,1295,1490],[9,1085,1281,1476],[12,1099,1306,1512],[16,1091,1294,1496]]],[5,[[1,1316,1379,1442],[3,1288,1347,1405],[5,1227,1326,1424],[6,1017,1224,1430],[7,1308,1378,1448]]],[6,[[3,1141,1371,1600],[6,1281,1431,1581],[10,1124,1330,1536],[12,1218,1402,1586],[15,1112,1343,1574]]],[300,[[3,885,1079,1272],[5,937,1114,1290],[9,937,1101,1264],[10,983,1124,1264],[13,1046,1163,1280]]],[302,[[2,1153,1345,1536],[4,1125,1328,1531],[5,1130,1326,1521],[6,1130,1331,1531],[10,1130,1331,1531]]],[304,[[1,1074,1244,1414],[2,1074,1250,1426],[5,1074,1248,1421],[6,1074,1241,1408],[10,1060,1243,1426]]]],"3":[[0,[[2,1096,1282,1468],[3,1188,1290,1392],[4,1163,1343,1523],[10,1188,1295,1401],[13,1078,1285,1492]]],[2,[[3,1139,1362,1585],[5,1197,1395,1593],[6,1066,1299,1531],[7,1196,1395,1594],[9,1197,1396,1595]]],[5,[[2,1293,1413,1533],[3,1250,1419,1587],[4,1240,1426,1612],[5,1214,1423,1632],[8,1173,1405,1636]]],[304,[[1,1181,1376,1571],[2,1205,1401,1597],[3,1220,1386,1552],[8,1220,1404,1588],[9,1185,1379,1573]]],[305,[[3,1035,1230,1424],[5,1035,1237,1439],[8,1049,1224,1399],[9,1043,1251,1458],[11,1089,1267,1445]]],[306,[[3,1060,1274,1488],[5,1170,1306,1441],[6,1104,1301,1497],[7,1178,1326,1474],[8,1154,1291,1428]]]],"4":[[1,[[2,1485,1555,1625],[3,1157,1371,1585],[10,1138,1373,1607],[12,1230,1404,1577],[13,1267,1448,1629]]],[5,[[1,1257,1428,1599],[4,1232,1413,1594],[5,1230,1458,1686],[7,1236,1407,1578],[10,1244,1430,1615]]],[7,[[2,1071,1268,1465],[4,1120,1295,1470],[6,1109,1335,1560],[8,1082,1292,1502],[14,1122,1305,1487]]],[301,[[5,1421,1675,1928],[9,1529,1750,1970],[11,1531,1741,1950],[13,1442,1696,1950],[14,1500,1724,1948]]],[302,[[3,1223,1427,1631],[9,1161,1391,1620],[12,1145,1367,1589],[14,1164,1392,1619],[17,1218,1390,1561]]],[303,[[1,1455,1633,1810],[2,1461,1624,1786],[4,1461,1621,1780],[5,1299,1530,1760],[6,1378,1591,1803]]]],"5":[[0,[[2,1251,1536,1820],[6,1418,1614,1810],[10,1445,1640,1834],[13,1430,1641,1851],[16,1343,1578,1812]]],[1,[[1,1532,1721,1910],[6,1532,1729,1925],[14,1393,1647,1901],[16,1542,1732,1921],[19,1531,1748,1965]]],[4,[[3,1587,1713,1839],[4,1250,1542,1834],[5,1639,1742,1844],[7,1645,1748,1850],[9,1631,1738,1844]]],[303,[[2,1490,1650,1810],[4,1438,1624,1810],[7,1242,1526,1810],[8,1392,1583,1774],[9,1445,1628,1810]]],[307,[[2,1573,1710,1847],[7,1431,1679,1927],[9,1437,1684,1931],[10,1397,1689,1980],[13,1469,1704,1938]]],[308,[[3,1386,1593,1800],[7,1318,1522,1726],[8,1300,1478,1655],[10,1372,1574,1775],[17,1359,1539,1718]]]],"6":[[2,[[2,1346,1551,1756],[4,1416,1595,1773],[5,1481,1633,1784],[8,1405,1595,1785],[12,1368,1555,1741]]],[3,[[1,1609,1818,2027],[9,1580,1782,1983],[12,1609,1797,1984],[15,1609,1818,2027],[17,1549,1794,2038]]],[4,[[3,1567,1758,1949],[7,1547,1737,1927],[8,1490,1705,1920],[12,1617,1758,1898],[14,1517,1728,1939]]],[300,[[1,1463,1608,1752],[3,1328,1536,1743],[5,1357,1552,1747],[6,1455,1598,1740],[12,1360,1558,1756]]],[301,[[1,1332,1589,1845],[3,1382,1590,1798],[6,1372,1590,1808],[14,1420,1615,1809],[15,1434,1647,1860]]],[302,[[2,1407,1636,1865],[9,1452,1656,1859],[11,1434,1651,1867],[13,1404,1628,1852],[14,1464,1660,1856]]]],"7":[[8,[[2,1558,1763,1968],[9,1564,1770,1975],[13,1565,1771,1977],[15,1558,1761,1964],[17,1522,1745,1968]]],[14,[[4,1508,1758,2008],[5,1508,1749,1989],[8,1508,1763,2018],[12,1504,1759,2014],[14,1477,1748,2018]]],[15,[[1,1438,1657,1876],[5,1399,1643,1887],[8,1438,1668,1897],[11,1438,1654,1869],[18,1438,1666,1894]]],[300,[[2,1489,1702,1915],[7,1489,1713,1937],[8,1489,1708,1926],[12,1574,1758,1941],[13,1532,1742,1951]]],[301,[[5,1324,1581,1838],[9,1324,1581,1838],[10,1323,1594,1864],[17,1305,1572,1838],[18,1307,1564,1821]]],[302,[[3,1444,1749,2054],[4,1525,1790,2055],[6,1553,1811,2069],[9,1571,1826,2080],[10,1575,1828,2080]]]],"8":[[0,[[1,1498,1717,1936],[3,1438,1681,1924],[11,1639,1792,1945],[12,1503,1712,1920],[14,1471,1709,1946]]],[1,[[1,1411,1646,1881],[4,1417,1668,1918],[11,1378,1620,1862],[15,1441,1676,1911],[17,1374,1626,1877]]],[5,[[1,1559,1899,2238],[3,1810,2030,2250],[7,1809,2028,2247],[11,1790,2020,2250],[12,1942,2096,2250]]],[300,[[4,1736,1899,2061],[6,1724,1909,2093],[8,1736,1912,2088],[11,1721,1903,2084],[13,1736,1912,2088]]],[302,[[1,1590,1875,2160],[3,1590,1875,2159],[10,1598,1879,2159],[11,1590,1855,2120],[13,1556,1850,2144]]],[303,[[2,1845,2043,2240],[7,1862,2046,2230],[8,1766,2003,2240],[12,1860,2045,2230],[14,1804,2021,2238]]]],"9":[[1,[[4,1540,1868,2196],[5,1769,1978,2186],[7,1542,1893,2243],[9,1874,2026,2178],[11,1799,2048,2297]]],[2,[[1,1480,1725,1970],[2,1466,1744,2022],[10,1415,1689,1962],[12,1422,1700,1977],[13,1466,1724,1981]]],[3,[[1,1759,2020,2280],[2,1840,2050,2260],[4,1860,2063,2266],[5,1841,2061,2280],[7,1918,2099,2280]]],[300,[[5,1844,2032,2220],[9,1764,1981,2197],[11,1868,2029,2190],[12,1787,1988,2189],[14,1650,1905,2159]]],[304,[[2,1744,1988,2231],[5,1693,1975,2256],[9,1739,1992,2244],[11,1830,2045,2260],[16,1794,2013,2231]]],[305,[[5,1762,2016,2270],[9,1762,2011,2260],[11,1750,2009,2268],[14,1737,2001,2264],[16,1696,1978,2260]]]],"10":[[2,[[1,1807,2194,2580],[2,2061,2318,2575],[3,2059,2326,2593],[5,1755,2161,2567],[6,2052,2322,2591]]],[6,[[2,2245,2460,2674],[3,1887,2269,2650],[4,1887,2274,2660],[5,2277,2477,2676],[7,1822,2237,2651]]],[8,[[2,2099,2333,2566],[3,2153,2369,2585],[6,1828,2182,2535],[10,2170,2341,2511],[13,2190,2353,2515]]],[301,[[3,2287,2499,2710],[5,2310,2510,2710],[6,2348,2539,2730],[7,2281,2485,2689],[10,2344,2534,2724]]],[302,[[1,2071,2328,2585],[3,2064,2288,2512],[6,1993,2293,2593],[7,1723,2119,2515],[14,2011,2254,2496]]],[303,[[1,1631,2007,2382],[3,1985,2173,2360],[9,1771,2040,2308],[15,1884,2126,2367],[16,1834,2063,2291]]]],"11":[[0,[[1,1737,2137,2537],[3,1968,2235,2502],[5,2089,2313,2537],[7,2118,2306,2494],[12,1778,2164,2549]]],[1,[[2,2073,2301,2528],[4,2133,2330,2526],[8,1910,2216,2522],[12,2030,2267,2504],[13,2078,2301,2524]]],[3,[[2,2353,2602,2850],[4,2321,2587,2852],[5,2315,2583,2850],[6,2426,2638,2850],[7,2443,2643,2843]]],[301,[[1,2147,2312,2476],[3,1846,2178,2509],[4,1784,2130,2475],[8,1721,2102,2482],[14,2169,2342,2515]]],[302,[[1,2277,2501,2724],[3,1920,2304,2688],[4,1841,2225,2609],[5,1906,2310,2713],[6,2015,2334,2653]]],[303,[[1,2185,2358,2530],[2,1871,2210,2548],[3,2240,2395,2550],[5,2130,2330,2529],[6,2075,2298,2521]]]],"12":[[0,[[3,2189,2427,2664],[5,1784,2198,2612],[6,1789,2190,2591],[12,2139,2415,2691],[13,1812,2231,2650]]],[1,[[1,2136,2387,2637],[2,2261,2450,2638],[3,1902,2263,2623],[6,2132,2352,2571],[7,2014,2314,2613]]],[2,[[2,2074,2350,2625],[3,2095,2363,2630],[11,2066,2339,2612],[16,2091,2358,2625],[20,2143,2380,2617]]],[300,[[1,2367,2548,2729],[2,2053,2396,2739],[4,2021,2372,2723],[6,1975,2334,2693],[15,2397,2562,2726]]],[302,[[2,2091,2360,2629],[3,2199,2419,2639],[4,2117,2375,2632],[7,2293,2459,2624],[8,2190,2412,2633]]],[303,[[1,1967,2233,2499],[2,2034,2276,2518],[4,2015,2227,2439],[5,2012,2256,2500],[6,2029,2275,2520]]]],"13":[[2,[[1,2257,2540,2822],[5,2281,2563,2845],[9,2012,2405,2798],[18,2321,2570,2819],[20,2416,2628,2839]]],[4,[[2,2398,2657,2916],[3,2363,2632,2901],[14,2336,2615,2893],[19,2352,2633,2913],[20,2411,2664,2916]]],[5,[[1,2431,2675,2918],[4,2435,2674,2912],[11,2499,2715,2930],[13,2484,2706,2928],[19,2482,2700,2918]]],[300,[[2,2439,2715,2991],[8,2585,2795,3004],[16,2573,2797,3020],[18,2571,2798,3024],[19,2484,2762,3040]]],[301,[[4,2266,2692,3117],[9,2063,2542,3020],[11,2164,2637,3110],[13,2508,2817,3125],[18,2226,2681,3136]]],[304,[[3,2039,2454,2869],[7,2343,2595,2846],[13,2339,2621,2903],[14,2427,2644,2860],[15,1935,2348,2760]]]],"14":[[1,[[4,2400,2660,2919],[12,2298,2575,2852],[16,2197,2567,2936],[18,2380,2636,2891],[19,2299,2618,2937]]],[3,[[1,2433,2743,3053],[4,2407,2740,3073],[7,2425,2738,3050],[10,2429,2758,3086],[11,2387,2722,3057]]],[4,[[1,2616,2866,3115],[2,2590,2848,3105],[3,2620,2873,3125],[7,2616,2869,3121],[11,2633,2869,3105]]],[300,[[1,2054,2526,2997],[7,2489,2741,2992],[10,2491,2769,3047],[13,2463,2751,3039],[14,2469,2752,3034]]],[301,[[4,2495,2812,3128],[6,2558,2843,3128],[7,2572,2836,3099],[10,2657,2892,3127],[11,2302,2708,3114]]],[302,[[5,2557,2776,2995],[6,2443,2723,3003],[7,2537,2774,3010],[11,2419,2725,3030],[15,2467,2745,3023]]]],"15":[[0,[[1,1999,2363,2727],[7,1913,2323,2733],[8,2116,2421,2726],[9,2115,2420,2724],[11,1951,2315,2678]]],[1,[[2,2753,2931,3109],[3,2358,2739,3120],[6,2765,2966,3166],[8,2723,2945,3167],[9,2773,2912,3051]]],[2,[[3,2509,2719,2929],[6,2141,2551,2961],[7,2159,2535,2910],[8,2455,2690,2924],[9,2036,2454,2872]]],[300,[[1,2560,2775,2989],[2,2469,2747,3024],[3,2603,2817,3030],[6,2450,2745,3039],[7,2571,2790,3008]]],[301,[[1,2228,2728,3228],[3,2707,2968,3228],[7,2649,2940,3230],[9,2630,2905,3180],[11,2714,2967,3220]]],[302,[[1,2283,2531,2778],[2,2333,2560,2787],[3,2360,2595,2829],[5,2331,2563,2795],[8,2327,2557,2786]]]],"16":[[0,[[1,2169,2588,3006],[2,2637,2831,3025],[4,2607,2818,3029],[5,2268,2646,3024],[7,2622,2830,3037]]],[3,[[2,2157,2553,2948],[6,2422,2714,3006],[9,2512,2756,3000],[10,2569,2776,2982],[12,2438,2724,3010]]],[4,[[1,2013,2481,2948],[3,2476,2702,2927],[4,2548,2762,2976],[6,2304,2656,3007],[7,2165,2559,2952]]],[300,[[1,2275,2502,2729],[3,1970,2351,2731],[7,2295,2518,2740],[11,1936,2334,2732],[12,1935,2326,2717]]],[302,[[2,2214,2623,3032],[5,2319,2671,3023],[6,2588,2795,3002],[14,2492,2722,2951],[16,2602,2822,3041]]],[304,[[5,1926,2368,2810],[6,1986,2447,2907],[7,2344,2611,2878],[8,2391,2635,2878],[10,1952,2395,2838]]]]},"daily":{"2":[[1002,[[1,760,927,1093]]],[1004,[[2,892,1048,1203]]],[1005,[[4,955,1161,1367]]],[1006,[[1,1114,1284,1453]]],[1007,[[2,942,1105,1268]]],[1300,[[1,1150,1213,1275]]],[1301,[[5,993,1203,1412]]],[1302,[[3,1021,1200,1379]]],[1303,[[2,1056,1288,1519]]],[1313,[[3,960,1185,1410]]]],"4":[[1001,[[1,1245,1500,1754]]],[1002,[[5,1386,1569,1751]]],[1003,[[2,1222,1424,1626]]],[1005,[[1,1076,1279,1481]]],[1007,[[2,1481,1557,1633]]],[1301,[[1,1390,1600,1810]]],[1303,[[2,1240,1509,1778]]],[1304,[[5,1351,1540,1729]]],[1305,[[1,1368,1534,1700]]],[1309,[[2,1265,1488,1710]]]],"6":[[1000,[[3,1425,1568,1710]]],[1002,[[3,1490,1663,1836]]],[1003,[[2,1344,1557,1770]]],[1004,[[5,1433,1709,1984]]],[1005,[[4,1230,1459,1688]]],[1300,[[3,1550,1750,1949]]],[1302,[[1,1557,1684,1810]]],[1303,[[4,1091,1343,1594]]],[1304,[[4,1248,1450,1651]]],[1306,[[2,1402,1641,1879]]]],"8":[[1001,[[3,1771,1984,2197]]],[1002,[[1,1616,1820,2023]]],[1003,[[2,1758,1999,2239]]],[1004,[[3,1604,1839,2073]]],[1005,[[3,1679,1817,1954]]],[1300,[[3,1903,2089,2274]]],[1303,[[4,1652,1828,2004]]],[1304,[[1,1602,1799,1996]]],[1305,[[2,1698,1907,2115]]],[1308,[[1,1802,2002,2201]]]],"10":[[1000,[[2,2024,2317,2609]]],[1001,[[3,2078,2284,2490]]],[1002,[[2,1886,2169,2451]]],[1003,[[1,1908,2171,2434]]],[1004,[[2,2052,2282,2512]]],[1300,[[1,2063,2280,2496]]],[1301,[[1,2065,2276,2487]]],[1303,[[2,1676,1960,2243]]],[1304,[[5,1826,2245,2664]]],[1305,[[1,1996,2273,2549]]]],"12":[[1000,[[1,2032,2314,2596]]],[1002,[[3,2026,2287,2547]]],[1003,[[1,1841,2108,2374]]],[1004,[[2,2185,2447,2709]]],[1006,[[1,2525,2687,2848]]],[1300,[[3,2144,2495,2846]]],[1301,[[3,2147,2418,2689]]],[1302,[[2,2489,2712,2934]]],[1303,[[3,1768,2184,2599]]],[1304,[[2,2299,2465,2631]]]],"14":[[1000,[[1,2137,2533,2929]]],[1001,[[1,2757,2987,3217]]],[1002,[[2,2544,2734,2923]]],[1003,[[1,2317,2572,2827]]],[1004,[[1,2603,2791,2979]]],[1300,[[2,1893,2327,2760]]],[1301,[[1,2541,2814,3086]]],[1302,[[4,2150,2412,2674]]],[1303,[[1,2509,2729,2949]]],[1304,[[1,2309,2753,3197]]]]}};
 // Morning Wave core rules. Pure functions, no DOM. Shared by the game and the tests.
 const CLS = { S: 0, M: 1, L: 2 };
 const t = s => { const [h, m] = s.split(':').map(Number); return h * 60 + m; };
@@ -247,7 +274,7 @@ const hhmm = m => String(Math.floor(m / 60)).padStart(2, '0') + ':' + String(m %
 const RULES = { stand: { S: 35, M: 45, L: 75 }, gateBefore: 35, gateClose: 20, after: 10, openBefore: 120,
   close: { S: 45, M: 45, L: 60 }, slotWindow: 15, maxDelay: 60, maxDesks: 6,
   ptsNormal: 100, ptsHigh: 150, grace: 15, delayNormal: 1, delayHigh: 2, failBase: 100, deskBonus: 10,
-  coach: 15, remoteCost: 20, fogGap: 4, closeGrace: 15, overrunCost: 3 };
+  coach: 15, remoteCost: 20, fogGap: 3, closeGrace: 15, overrunCost: 3 };
 const standBefore = f => RULES.stand[f.cls], closeBefore = f => RULES.close[f.cls];
 // A cancellation costs a base amount plus a point per passenger stranded, as compensation and rebooking would.
 const failCost = f => RULES.failBase + f.pax;
@@ -255,7 +282,8 @@ const failCost = f => RULES.failBase + f.pax;
 // or ATC has given it a departure slot.
 const maxDelayOf = f => Math.min(RULES.maxDelay, f.crew === undefined ? Infinity : f.crew, f.slotMax === undefined ? Infinity : f.slotMax);
 // Decision time at each disruption, and how many flights a planner can realistically change in it.
-const decideSecs = n => n <= 1 ? 60 : n <= 4 ? 45 : n <= 8 ? 35 : 25;
+// Harder shifts are bigger, not more rushed, so it never drops below 40 seconds.
+const decideSecs = n => n <= 3 ? 60 : n <= 6 ? 50 : 40;
 const budget = n => Math.max(3, Math.floor(decideSecs(n) / 8));
 
 const TRAINING = {
@@ -283,10 +311,34 @@ function rng(seedStr) {
 }
 
 // Shift ladder: each level adds a complication and keeps the earlier ones. A roll gives a different wave at the same level.
-const TWISTS = ['', 'a plain wave', 'short on check-in desks', 'turnaround crews', 'a closure mid-wave', 'late inbound aircraft',
-  'ATC departure slots', 'crews short of duty hours', 'bag offloads', 'remote stands with coaches'];
-const LAST_TWIST = TWISTS.length - 1;
-const twist = n => n <= LAST_TWIST ? TWISTS[n] : n < LAST_TWIST + 3 ? 'one shift condition' : 'two shift conditions';
+const TWISTS = ['', 'Regional field', 'fewer check-in desks', 'turnaround crews', 'City airport, planned closures', 'late inbound aircraft',
+  'ATC departure slots', 'Two-pier airport, crews short of hours', 'bag offloads', 'a very busy morning', 'Hub airport, remote stands', 'a shift condition', 'a shift condition',
+  'Major hub, a shared stand', 'two shift conditions'];
+const LAST_TWIST = 9;
+const twist = n => TWISTS[n] || 'two shift conditions';
+// The airports. Each one is bigger and busier than the last, and the later ones add a layout rule.
+// Stands: [id, class, pier]; a shared stand's two halves name it as their parent.
+const AIRPORTS = [
+  { name: 'Regional field', from: 1, about: '5 stands, 4 gates, one small terminal.', desks: 8, crews: 2, count: 12, gap: [9, 15],
+    stands: [['S1','S'],['S2','M'],['S3','M'],['S4','M'],['S5','L']], gates: [['A1','S'],['A2','M'],['A3','M'],['A4','L']] },
+  { name: 'City airport', from: 4, about: '6 stands, 5 gates, one busy terminal.', desks: 10, crews: 3, count: 15, gap: [8, 14],
+    stands: [['S1','S'],['S2','M'],['S3','M'],['S4','L'],['S5','L'],['S6','L']], gates: [['A1','S'],['A2','M'],['A3','M'],['B1','L'],['B2','L']] },
+  { name: 'Two-pier airport', from: 7, about: '8 stands, 7 gates, two piers.', desks: 13, crews: 3, count: 18, gap: [6, 12], piers: true,
+    stands: [['S1','S','A'],['S2','M','A'],['S3','M','A'],['S4','L','A'],['S5','M','B'],['S6','M','B'],['S7','L','B'],['S8','L','B']],
+    gates: [['A1','S','A'],['A2','M','A'],['A3','M','A'],['A4','L','A'],['B1','M','B'],['B2','L','B'],['B3','L','B']] },
+  { name: 'Hub airport', from: 10, about: '10 stands and 2 remote stands, 9 gates, two piers.', desks: 17, crews: 4, count: 23, gap: [4, 9], piers: true, remote: 2,
+    stands: [['S1','S','A'],['S2','M','A'],['S3','M','A'],['S4','M','A'],['S5','L','A'],['S6','M','B'],['S7','M','B'],['S8','M','B'],['S9','L','B'],['S10','L','B']],
+    gates: [['A1','S','A'],['A2','M','A'],['A3','M','A'],['A4','L','A'],['B1','M','B'],['B2','M','B'],['B3','M','B'],['B4','L','B'],['B5','L','B']] },
+  { name: 'Major hub', from: 13, about: '12 stand positions and 2 remote stands, 11 gates, three piers.', desks: 20, crews: 5, count: 27, gap: [3, 8], piers: true, remote: 2,
+    stands: [['S1','S','A'],['S2','M','A'],['S3','M','A'],['S4','L','A'],['S5','M','B'],['S6','M','B'],['S7','M','B'],['S8','L','B'],['S9','L','C'],['S9L','M','C','S9'],['S9R','M','C','S9'],['S10','L','C'],['S11','M','C']],
+    gates: [['A1','S','A'],['A2','M','A'],['A3','M','A'],['A4','L','A'],['B1','M','B'],['B2','M','B'],['B3','M','B'],['B4','L','B'],['C1','M','C'],['C2','M','C'],['C3','L','C']] }
+];
+const airportOf = n => [...AIRPORTS].reverse().find(a => n >= a.from) || AIRPORTS[0];
+// Two positions that cannot both be in use: the same one, or a shared stand and either of its halves.
+const parentOf = (sc, id) => { const x = sc.stands.find(s => s.id === id); return x && x.parent; };
+const shares = (sc, a, b) => a === b || (!!sc.shared && (parentOf(sc, a) === b || parentOf(sc, b) === a));
+// At an airport with piers, a flight on a pier stand boards through a gate on the same pier. Coaches reach any gate.
+const pierOk = (sc, stand, gate) => !sc.piers || !stand || !gate || !stand.pier || stand.pier === gate.pier;
 // Remote stands: always free, but passengers go out by coach, so the gate is needed earlier and the flight costs points.
 const isRemote = (sc, id) => !!(id && sc.stands.some(x => x.id === id && x.remote));
 const gateLead = (sc, standId) => RULES.gateBefore + (isRemote(sc, standId) ? RULES.coach : 0);
@@ -309,81 +361,90 @@ function shift(n, roll) {
 }
 function deal(n, roll) {
   const r = rng('shift-' + n + '-' + (roll || 0)), ri = (a, b) => a + Math.floor(r() * (b - a + 1)), pick = a => a[Math.floor(r() * a.length)];
-  const sc = JSON.parse(JSON.stringify(TRAINING)), x = Math.max(0, n - LAST_TWIST);
-  sc.id = 'shift-' + n + '-' + (roll || 0); sc.name = 'Shift ' + n; sc.level = n; sc.notes = [];
-  sc.desks = n >= 2 ? Math.max(9, 10 - Math.floor(x / 2)) : 13;
-  sc.teams = n >= 3 ? 3 : 0;
+  const ap = airportOf(n), hall = (list) => list.map(([id, cls, pier, parent]) => Object.assign({ id, cls, from: t('07:00'), to: t('11:30') }, pier ? { pier } : {}, parent ? { parent } : {}));
+  const sc = { rate: TRAINING.rate, stands: hall(ap.stands), gates: hall(ap.gates), airport: ap.name, piers: !!ap.piers, shared: ap.stands.some(s => s[3]) };
+  sc.id = 'shift-' + n + '-' + (roll || 0); sc.name = 'Shift ' + n; sc.level = n; sc.notes = [`${ap.name}: ${ap.about}`];
+  sc.desks = n === 1 ? ap.desks + 2 : ap.desks;
+  sc.teams = n >= 3 ? ap.crews : 0;
   // The apron is open from 06:00 on generated shifts, so early wide-bodies can be turned; gates open at 07:00.
   sc.stands.forEach(x => x.from = t('06:00'));
-  const facs = [...sc.stands.slice(1), ...sc.gates.slice(1)];
-  const late = pick(facs.slice(0, 3).concat(facs.slice(5, 7)));
+  if (sc.piers) sc.notes.push('Each stand boards through a gate on its own pier' + (ap.remote ? '; remote stands can use any gate.' : '.'));
+  if (sc.shared) sc.notes.push('S9 is a shared stand: it takes one large aircraft, or two smaller ones side by side on S9L and S9R, never both.');
+  const facs = [...sc.stands.slice(1), ...sc.gates.slice(1)].filter(f => !f.parent && !sc.stands.some(s => s.parent === f.id));
+  const late = pick(facs);
   late.from = t('07:00') + ri(4, 9) * 10; sc.notes.push(late.id + ' out of use until ' + hhmm(late.from) + '.');
   sc.notes.push(sc.desks + ' check-in desks staffed.');
-  if (sc.teams) sc.notes.push(sc.teams + ' turnaround crews on duty. Each flight needs a crew for its last 12 to 20 minutes before departure to load the bags and close up the aircraft, so no more than ' + sc.teams + ' flights can be in that final stretch at once. See the Crew lanes on the timeline.');
-  for (let i = 0, used = [late.id]; i < (n >= 4 ? (x >= 3 ? 2 : 1) : 0); i++) {
+  if (sc.teams) sc.notes.push(`${sc.teams} turnaround crews on duty: no more than ${sc.teams} flights can be in their last 12 to 20 minutes at once.`);
+  for (let i = 0, used = [late.id]; i < (n >= 10 ? 2 : n >= 4 ? 1 : 0); i++) {
     let f; do f = pick(facs); while (used.includes(f.id)); used.push(f.id);
     const a = t('08:10') + ri(0, 9) * 10; f.shuts = [[a, a + ri(4, 6) * 10, -1e9]];
     sc.notes.push(f.id + ' closed ' + hhmm(f.shuts[0][0]) + ' to ' + hhmm(f.shuts[0][1]) + '.');
   }
   const air = ['AL','BR','CJ','DX','EZ','FN','GK'], dest = ['Madrid','Paris CDG','Rome FCO','Berlin','Lisbon','Dublin','Amsterdam','Copenhagen','Vienna','Athens','Oslo','Zurich'];
-  const count = 15 + Math.min(x, 4) + ri(0, 1); let dep = t('07:52') + ri(0, 8), num = ri(200, 260); sc.flights = [];
+  const busy = (n - ap.from) % 3, count = ap.count + busy + ri(0, 1), [g0, g1] = ap.gap; let dep = t('07:52') + ri(0, 8), num = ri(200, 260); sc.flights = [];
   for (let i = 0; i < count; i++) {
     const v = r(), cls = v < 0.2 ? 'S' : v < 0.78 ? 'M' : 'L';
     const pax = cls === 'S' ? ri(80, 120) : cls === 'M' ? ri(125, 190) : ri(240, 300);
     sc.flights.push({ id: pick(air) + num, dest: pick(dest), dep, pax, cls, svc: pick([12, 15, 18, 20]), high: r() < 0.2, open: dep - RULES.openBefore });
-    dep += x >= 2 ? ri(7, 13) : ri(8, 14); num += ri(11, 19);
+    dep += ri(g0, g1 - (busy === 2 ? 1 : 0)); num += ri(11, 19);
   }
-  if (n >= 5) for (let i = 0, done = []; i < 2 + Math.min(x, 2); i++) {
+  if (n >= 5) for (let i = 0, done = []; i < (n >= 10 ? 3 : 2); i++) {
     let f; do f = sc.flights[ri(1, count - 1)]; while (done.includes(f.id)); done.push(f.id);
     f.dep += ri(10, 25); f.late = true; sc.notes.push(f.id + ' aircraft arrived late, now departs ' + hhmm(f.dep) + '.');
   }
   sc.flights.sort((p, q) => p.dep - q.dep);
-  if (n >= 9) {
+  if (ap.remote) {
     sc.stands.push({ id: 'R1', cls: 'L', from: t('06:00'), to: t('12:30'), remote: true }, { id: 'R2', cls: 'L', from: t('06:00'), to: t('12:30'), remote: true });
     sc.notes.push(`Remote stands R1 and R2 are always free and take any aircraft, but passengers go out by coach: the gate is needed ${RULES.coach} minutes earlier and each flight there costs ${RULES.remoteCost} points.`);
   }
   sc.conditions = [];
-  if (n > LAST_TWIST) {
+  if (n >= 11 && n !== 13) {
     const cr = rng('conditions-' + sc.id), deck = Object.keys(CONDITIONS);
-    for (let k = 0, want = n < LAST_TWIST + 3 ? 1 : 2; k < want; k++) sc.conditions.push(deck.splice(Math.floor(cr() * deck.length), 1)[0]);
+    for (let k = 0, want = n < 14 ? 1 : 2; k < want; k++) sc.conditions.push(deck.splice(Math.floor(cr() * deck.length), 1)[0]);
     for (const c of sc.conditions) {
       let text = CONDITIONS[c].text;
-      if (c === 'fog') sc.runway = RULES.fogGap;
+      if (c === 'fog') { sc.runway = RULES.fogGap; text = `Low visibility: the runway takes one departure every ${sc.runway} minutes. A flight leaving within ${sc.runway} minutes of another must be held.`; }
       if (c === 'sick') sc.deskCut = [t('08:30'), 2];
       if (c === 'peak') sc.flights.forEach(f => f.pax = Math.round(f.pax * 1.2));
-      if (c === 'pier') { const id = ['A2', 'A3', 'B1', 'B2'][Math.floor(cr() * 4)], g = sc.gates.find(x => x.id === id);
+      if (c === 'pier') { const g = sc.gates[1 + Math.floor(cr() * (sc.gates.length - 1))];
         g.shuts = (g.shuts || []).concat([[t('06:00'), t('12:30'), -1e9]]);
         text = `Gate ${g.id} is shut all morning for pier works, so every flight must board through the other gates.`; }
-      sc.notes.unshift(CONDITIONS[c].name + ': ' + text);
+      if (c !== 'vip') sc.notes.unshift(CONDITIONS[c].name + ': ' + text); // A VIP movement is a disruption: it gets no warning.
     }
   }
-  sc.events = makeEvents(sc, n <= 1 ? 1 : n <= 3 ? 2 : n <= LAST_TWIST ? 3 : 3 + Math.min(x, 2), rng('events-' + sc.id));
-  if (sc.conditions.includes('vip')) {
-    const vr = rng('vip-' + sc.id), stands = sc.stands.filter(x => !x.remote);
-    for (let tries = 0; tries < 100; tries++) {
-      const at = t('07:40') + Math.floor(vr() * 16) * 10; if (sc.events.some(e => Math.abs(e.at - at) < 10)) continue;
-      const fac = stands[Math.floor(vr() * stands.length)], from = at + 8;
-      sc.events.push({ at, kind: 'closure', vip: true, fac: fac.id, from, to: from + 60 }); break;
-    }
-    sc.events.sort((a, b) => a.at - b.at);
-  }
+  sc.events = [];
   return solvable(sc);
 }
+// Disruptions are drawn fresh for every attempt: `seed` picks what goes wrong and when.
+function drawEvents(sc, seed) {
+  const n = sc.level, ev = makeEvents(sc, n < 1 ? 2 : n === 1 ? 1 : n <= 3 ? 2 : n <= 9 ? 3 : n <= 12 ? 4 : 5, rng('draw-' + sc.id + '-' + seed));
+  if ((sc.conditions || []).includes('vip')) {
+    const vr = rng('vip-' + sc.id + '-' + seed), stands = sc.stands.filter(closable(sc));
+    for (let tries = 0; tries < 100; tries++) {
+      const at = t('07:40') + Math.floor(vr() * 150); if (ev.some(e => Math.abs(e.at - at) < 10)) continue;
+      const fac = stands[Math.floor(vr() * stands.length)], from = at + 8;
+      ev.push({ at, kind: 'closure', vip: true, fac: fac.id, from, to: from + 60 }); break;
+    }
+    ev.sort((a, b) => a.at - b.at);
+  }
+  return ev;
+}
+// A disruption never closes a remote stand (they are always free) or a shared one.
+const closable = sc => x => !x.remote && !x.parent && !sc.stands.some(s => s.parent === x.id);
 
-// Every wave must be winnable: with good planning, and knowing what each disruption will do, every flight can
-// get away. A flight that no plan can place (no stand free within the delay limit, before or after the
-// disruptions) is taken off the wave, with its disruption and notice, before the player sees it.
+// Every wave must be winnable. A flight that no plan can place is taken off the wave here; tools/waves.js then keeps
+// only the waves and disruptions on which the reference player, learning of each disruption when the player does,
+// gets every flight away.
 function solvable(sc) {
   for (let round = 0; round < 4; round++) {
     const drop = new Set();
-    for (const s of [scenarioAt(sc, -Infinity), scenarioAt(sc, Infinity)]) {
+    for (const s of [sc]) {
       let e = evaluate(s, housePlan(s));
       if (e.departed < e.total) e = evaluate(s, solve(s, 1500).plan);
       for (const f of s.flights) if (!e.flights[f.id].ok) drop.add(f.id);
     }
     if (!drop.size) break;
     sc.flights = sc.flights.filter(f => !drop.has(f.id));
-    sc.events = sc.events.filter(e => !drop.has(e.flight));
     sc.notes = sc.notes.filter(t => ![...drop].some(id => t.includes(id)));
   }
   return sc;
@@ -416,14 +477,14 @@ function makeEvents(sc, n, r) {
       const at = f.open - ri(8, 20); if (!far(at)) continue;
       used.add(f.id); ev.push({ at, kind, flight: f.id, extra: Math.round(f.pax * ri(25, 45) / 100) });
     } else {
-      const fac = pick([...sc.stands, ...sc.gates]), at = t('07:20') + ri(0, 18) * 10; if (!far(at) || used.has(fac.id)) continue;
+      const fac = pick([...sc.stands.filter(closable(sc)), ...sc.gates]), at = t('07:20') + ri(0, 180); if (!far(at) || used.has(fac.id)) continue;
       const from = at + ri(15, 30); used.add(fac.id);
-      ev.push({ at, kind, fac: fac.id, from, to: from + ri(3, 6) * 10 });
+      ev.push({ at, kind, fac: fac.id, from, to: from + ri(30, 60) });
     }
   }
   return ev.sort((a, b) => a.at - b.at);
 }
-TRAINING.events = makeEvents(TRAINING, 2, rng('events-training'));
+TRAINING.events = drawEvents(TRAINING, 1);
 
 function describe(e, sc) {
   const f = e.flight && sc.flights.find(x => x.id === e.flight);
@@ -433,7 +494,7 @@ function describe(e, sc) {
   if (e.kind === 'offload') return `A passenger on ${e.flight} did not board, so their bag must be found and offloaded. It now departs ${hhmm(f.dep + e.mins)} at the earliest.`;
   if (e.kind === 'surge') return `${e.flight} has ${e.extra} extra passengers from a cancelled flight elsewhere: ${f.pax + e.extra} to check in.`;
   if (e.vip) return `VIP movement: stand ${e.fac} is needed for a VIP aircraft from ${hhmm(e.from)} to ${hhmm(e.to)}, at ${e.from - e.at} minutes' notice. Flights whose aircraft are already on stand are not affected.`;
-  return `${e.fac[0] === 'S' ? 'Stand' : 'Gate'} ${e.fac} is unserviceable from ${hhmm(e.from)} to ${hhmm(e.to)}. Flights whose aircraft are already on stand are not affected.`;
+  return `${sc.stands.some(x => x.id === e.fac) ? 'Stand' : 'Gate'} ${e.fac} is unserviceable from ${hhmm(e.from)} to ${hhmm(e.to)}. Flights whose aircraft are already on stand are not affected.`;
 }
 
 // The scenario as known at minute `upto` (-Infinity = before the shift, Infinity = everything).
@@ -445,20 +506,24 @@ function scenarioAt(sc, upto) {
     else if (e.kind === 'crew') s.flights.find(x => x.id === e.flight).crew = e.limit;
     else if (e.kind === 'offload') { const f = s.flights.find(x => x.id === e.flight); f.dep += e.mins; f.offload = true; }
     else if (e.kind === 'surge') s.flights.find(x => x.id === e.flight).pax += e.extra;
-    else { const fac = [...s.stands, ...s.gates].find(x => x.id === e.fac); (fac.shuts = fac.shuts || []).push([e.from, e.to, e.at]); }
+    else { const fac = [...s.stands, ...s.gates].find(x => x.id === e.fac); (fac.shuts = fac.shuts || []).push([e.from, e.to, e.at, e.spare || []]); }
   }
   return s;
 }
-// A closure spares any flight that was due on stand by the time it was announced (scheduled stand start at or
-// before c[2]). The scheduled start is used, not the held one: holding a parked aircraft does not un-park it.
-const blockedBy = (fac, w, standStart) => (fac.shuts || []).find(c => w[0] < c[1] && c[0] < w[1] && (standStart === undefined ? w[0] : standStart) > c[2]);
+// A closure spares the flights whose aircraft were on stand, using that stand or gate, when it was announced (c[3],
+// filled in by sparedBy at that moment from the plan as it then stood, holds included). Planned closures spare nobody.
+const blockedBy = (fac, w, f) => (fac.shuts || []).find(c => w[0] < c[1] && c[0] < w[1] && !(c[3] && c[3].includes(f.id)));
+function sparedBy(sc, e, plan) {
+  const s = scenarioAt(sc, e.at - 1e-6);
+  return s.flights.filter(f => { const p = plan[f.id] || {}; return (p.stand === e.fac || p.gate === e.fac) && p.stand && e.at >= f.dep + (p.delay || 0) - standBefore(f); }).map(f => f.id);
+}
 
 // Industry practice counts a departure within 15 minutes as on time, so the first 15 minutes of delay are free.
 const delayCost = (f, delay) => Math.max(0, delay - RULES.grace) * (f.high ? RULES.delayHigh : RULES.delayNormal);
 const minDesks = (sc, f, delay) => Math.max(1, Math.ceil(f.pax / (sc.rate * (f.dep + delay - closeBefore(f) - f.open))));
 
 function evaluate(sc, plan) {
-  const res = {}, load = new Array(24 * 60).fill(0), teamLoad = new Array(24 * 60).fill(0);
+  const res = {}, load = new Uint16Array(24 * 60), teamLoad = new Uint16Array(24 * 60);
   const win = {};
   for (const f of sc.flights) {
     const p = plan[f.id] || {}, delay = p.delay || 0, dep = f.dep + delay, desks = p.desks || 0;
@@ -487,11 +552,13 @@ function evaluate(sc, plan) {
       // End of the day: a flight may run up to 15 minutes past a stand's or gate's closing time, at a cost per minute.
       if (w[1] > fac.to + RULES.closeGrace) r.issues.push(Kind + ' ' + id + ' closes at ' + hhmm(fac.to) + ', and this flight would need it until ' + hhmm(w[1]) + ', more than ' + RULES.closeGrace + ' min past closing');
       else if (w[1] > fac.to) r.overrun = Math.max(r.overrun || 0, w[1] - fac.to);
-      const c = blockedBy(fac, w, f.dep - standBefore(f)); if (c) r.issues.push(Kind + ' ' + id + ' closed ' + hhmm(c[0]) + ' to ' + hhmm(c[1]));
-      for (const g of sc.flights) if (g.id !== f.id && res[g.id][kind] === id) {
+      const c = blockedBy(fac, w, f); if (c) r.issues.push(Kind + ' ' + id + ' closed ' + hhmm(c[0]) + ' to ' + hhmm(c[1]));
+      for (const g of sc.flights) if (g.id !== f.id && res[g.id][kind] && (kind === 'gate' ? res[g.id].gate === id : shares(sc, res[g.id].stand, id))) {
         const v = win[g.id][kind]; if (w[0] < v[1] && v[0] < w[1]) r.issues.push(Kind + ' ' + id + ' clashes with ' + g.id);
       }
     }
+    if (sc.piers && r.stand && r.gate) { const a = sc.stands.find(x => x.id === r.stand), b = sc.gates.find(x => x.id === r.gate);
+      if (!pierOk(sc, a, b)) r.issues.push(`Gate ${b.id} is on pier ${b.pier}, but stand ${a.id} is on pier ${a.pier}`); }
     if (f.crew !== undefined && r.delay > f.crew) r.issues.push('Crew out of hours: can be held ' + f.crew + ' min at most');
     if (f.slotMax !== undefined && r.delay > f.slotMax) r.issues.push('Misses its ATC slot: must leave by ' + hhmm(f.dep + f.slotMax));
     if (!r.desks) r.issues.push('No check-in desks');
@@ -504,18 +571,19 @@ function evaluate(sc, plan) {
     r.remote = isRemote(sc, r.stand); r.overrun = r.overrun || 0;
     r.points = r.ok ? Math.max(0, (f.high ? RULES.ptsHigh : RULES.ptsNormal) - delayCost(f, r.delay) - (r.remote ? RULES.remoteCost : 0) - r.overrun * RULES.overrunCost) : -failCost(f);
   }
-  const peak = Math.max(...load), all = sc.flights.map(f => res[f.id]);
+  const top = a => { let m = 0; for (let i = 0; i < a.length; i++) if (a[i] > m) m = a[i]; return m; };
+  const peak = top(load), all = sc.flights.map(f => res[f.id]);
   const departed = all.filter(r => r.ok).length, onTime = all.filter(r => r.ok && r.delay <= RULES.grace).length;
   const bonus = departed === all.length ? Math.max(0, sc.desks - peak) * RULES.deskBonus : 0;
   const score = all.reduce((s, r) => s + r.points, 0) + bonus;
-  return { flights: res, win, load, peak, teamLoad, teamPeak: Math.max(...teamLoad), departed, onTime, total: all.length, bonus, score,
+  return { flights: res, win, load, peak, teamLoad, teamPeak: top(teamLoad), departed, onTime, total: all.length, bonus, score,
     delayMin: all.reduce((s, r) => s + (r.ok ? r.delay : 0), 0) };
 }
 
 // House planner: works down the board in departure order and takes the first stand, gate, desk count and
 // service slot that fit, adding delay a minute at a time when nothing does. Competent, never looks ahead.
-function housePlan(sc, order, deskPref, fixed) {
-  const plan = {}, used = { stand: [], gate: [] }, load = new Array(24 * 60).fill(0), team = new Array(24 * 60).fill(0), deps = [];
+function housePlan(sc, order, deskPref, fixed, most) {
+  const plan = {}, used = { stand: [], gate: [] }, load = new Uint16Array(24 * 60), team = new Uint16Array(24 * 60), deps = [];
   fixed = fixed || {};
   for (const f of sc.flights) { const x = fixed[f.id]; if (!x || !x.all) continue; const p = x.plan, dep = f.dep + p.delay;
     plan[f.id] = Object.assign({}, p);
@@ -527,16 +595,17 @@ function housePlan(sc, order, deskPref, fixed) {
     for (let m = dep - f.svc; m < dep; m++) team[m]++; }
   const free = (kind, fac, f, dep, standId) => {
     const w = [dep - (kind === 'stand' ? standBefore(f) : gateLead(sc, standId)), dep + RULES.after];
-    return CLS[fac.cls] >= CLS[f.cls] && w[0] >= fac.from && w[1] <= fac.to + RULES.closeGrace && !blockedBy(fac, w, f.dep - standBefore(f)) &&
-      !used[kind].some(u => u.id === fac.id && w[0] < u.w[1] && u.w[0] < w[1]) && w;
+    return CLS[fac.cls] >= CLS[f.cls] && w[0] >= fac.from && w[1] <= fac.to + RULES.closeGrace && !blockedBy(fac, w, f) &&
+      !used[kind].some(u => (kind === 'gate' ? u.id === fac.id : shares(sc, u.id, fac.id)) && w[0] < u.w[1] && u.w[0] < w[1]) && w;
   };
   for (const f of order || [...sc.flights].sort((a, b) => a.dep - b.dep)) {
     if (plan[f.id]) continue; const fx = fixed[f.id];
-    for (let d = fx ? fx.minDelay : 0; d <= maxDelayOf(f) && !plan[f.id]; d++) {
+    for (let d = fx ? fx.minDelay : 0; d <= Math.min(maxDelayOf(f), most === undefined ? Infinity : most) && !plan[f.id]; d++) {
       const dep = f.dep + d;
       if (sc.runway && deps.some(x => Math.abs(x - dep) < sc.runway)) continue;
       // Remote stands come last in the list, so a contact stand is always preferred when one is free.
-      const s = sc.stands.find(x => (!fx || !fx.stand || x.id === fx.stand) && free('stand', x, f, dep)), g = s && sc.gates.find(x => free('gate', x, f, dep, s.id));
+      let s, g; for (const x of sc.stands) { if ((fx && fx.stand && x.id !== fx.stand) || !free('stand', x, f, dep)) continue;
+        g = sc.gates.find(y => pierOk(sc, x, y) && free('gate', y, f, dep, x.id)); if (g) { s = x; break; } if (!sc.piers) break; }
       if (!s || !g) continue;
       if (sc.teams) { let ok = true; for (let m = dep - f.svc; m < dep; m++) if (team[m] >= sc.teams) ok = false; if (!ok) continue; }
       const desks = (fx && fx.desks ? [fx.desks] : deskPref || [2, 3, 1, 4, 5, 6]).find(k => { const end = f.open + Math.ceil(f.pax / (sc.rate * k));
@@ -560,33 +629,38 @@ function assign(sc, delays, desks) {
     const lastEnd = {}; list.forEach(x => lastEnd[x.id] = -1);
     const fl = sc.flights.map(f => ({ f, a: f.dep + delays[f.id] - before(f), b: f.dep + delays[f.id] + RULES.after })).sort((x, y) => x.a - y.a);
     for (const { f, a, b } of fl) {
-      const ok = list.filter(x => CLS[x.cls] >= CLS[f.cls] && a >= x.from && b <= x.to + RULES.closeGrace && lastEnd[x.id] <= a && !blockedBy(x, [a, b], f.dep - standBefore(f)))
+      const st = kind === 'gate' && sc.stands.find(x => x.id === plan[f.id].stand);
+      const ok = list.filter(x => (kind === 'stand' || pierOk(sc, st, x)) && CLS[x.cls] >= CLS[f.cls] && a >= x.from && b <= x.to + RULES.closeGrace && lastEnd[x.id] <= a && !blockedBy(x, [a, b], f))
         .sort((x, y) => (x.remote ? 1 : 0) - (y.remote ? 1 : 0) || CLS[x.cls] - CLS[y.cls] || lastEnd[y.id] - lastEnd[x.id]);
-      if (ok[0]) { plan[f.id][kind] = ok[0].id; lastEnd[ok[0].id] = b; }
+      if (ok[0]) { plan[f.id][kind] = ok[0].id; lastEnd[ok[0].id] = b; if (sc.shared && kind === 'stand') for (const x of sc.stands) if (x.id !== ok[0].id && shares(sc, x.id, ok[0].id)) lastEnd[x.id] = Math.max(lastEnd[x.id], b); }
     }
   }
   return plan;
 }
-function solve(sc, iters) {
+// With `care` above 0 it also values the plan as it would score if every departure slipped 15 minutes on one flight in three,
+// which leaves spare minutes between flights without knowing what will go wrong.
+function solve(sc, iters, care) {
+  const slip = care ? JSON.parse(JSON.stringify(sc)) : null; if (slip) slip.flights.forEach((f, i) => { if (i % 3 === 1) f.dep += 15; });
+  const judge = plan => evaluate(sc, plan).score + (slip ? care * evaluate(slip, plan).score : 0);
   let s = 12345, best = -1e9, bestPlan = null; const rnd = () => (s = (s * 1664525 + 1013904223) >>> 0) / 4294967296;
   // 1) reorder the house planner's queue (who gets first pick) under three desk habits
   for (const pref of [[2, 3, 1, 4, 5, 6], [1, 2, 3, 4, 5, 6], [3, 2, 4, 1, 5, 6]]) {
-    let order = [...sc.flights].sort((a, b) => a.dep - b.dep), cp = housePlan(sc, order, pref), cur = evaluate(sc, cp).score;
+    let order = [...sc.flights].sort((a, b) => a.dep - b.dep), cp = housePlan(sc, order, pref), cur = judge(cp);
     if (cur > best) { best = cur; bestPlan = cp; }
     for (let i = 0; i < iters / 10; i++) {
       const a = Math.floor(rnd() * order.length), b = Math.max(0, Math.min(order.length - 1, a + Math.round((rnd() - 0.5) * 6))), o = order.slice();
-      [o[a], o[b]] = [o[b], o[a]]; const np = housePlan(sc, o, pref), v = evaluate(sc, np).score;
+      [o[a], o[b]] = [o[b], o[a]]; const np = housePlan(sc, o, pref), v = judge(np);
       if (v >= cur) { cur = v; order = o; if (v > best) { best = v; bestPlan = np; } }
     }
   }
   // 2) anneal delays and desk counts directly
   const delays = {}, desks = {}, hp = housePlan(sc); sc.flights.forEach(f => { delays[f.id] = hp[f.id].delay; desks[f.id] = hp[f.id].desks; });
-  let cur = evaluate(sc, assign(sc, delays, desks)).score;
+  let cur = judge(assign(sc, delays, desks));
   for (let i = 0; i < iters; i++) {
     const f = sc.flights[Math.floor(rnd() * sc.flights.length)], od = delays[f.id], ok = desks[f.id];
     if (rnd() < 0.6) delays[f.id] = Math.max(0, Math.min(maxDelayOf(f), od + Math.round((rnd() - 0.5) * 12)));
     else desks[f.id] = Math.max(1, Math.min(RULES.maxDesks, ok + (rnd() < 0.5 ? -1 : 1)));
-    const ap = assign(sc, delays, desks), v = evaluate(sc, ap).score, T = 60 * (1 - i / iters) + 1;
+    const ap = assign(sc, delays, desks), v = judge(ap), T = 60 * (1 - i / iters) + 1;
     if (v >= cur || rnd() < Math.exp((v - cur) / T)) { cur = v; if (cur > best) { best = cur; bestPlan = ap; } }
     else { delays[f.id] = od; desks[f.id] = ok; }
   }
@@ -647,23 +721,25 @@ function repair(s, plan, c, iters, seed, limit) {
 // more flights than a player could in the decision time. Returns the final plan and the plan after each step,
 // so a debrief can show what changed and when.
 function liveRun(sc, start, iters, seed) {
+  sc = JSON.parse(JSON.stringify(sc));
   let plan = start; const steps = [{ at: null, plan: start }], limit = budget(sc.level || 0);
   (sc.events || []).forEach((e, i) => {
+    if (e.kind === 'closure') e.spare = sparedBy(sc, e, plan);
     plan = repair(scenarioAt(sc, e.at), plan, e.at, iters, (seed || 777) + i, limit); steps.push({ at: e.at, event: e, plan }); });
-  return { plan, steps, score: evaluate(scenarioAt(sc, Infinity), plan).score };
+  return { plan, steps, sc, score: evaluate(scenarioAt(sc, Infinity), plan).score };
 }
 // The live solver: a strong plan made before the shift, then a careful repair at each disruption, knowing no more
-// than the player does at that moment. Two starting plans: the solver's tightest, and the house planner's,
-// which leaves more slack for surprises.
-function liveSolveRuns(sc, iters) {
-  const base = scenarioAt(sc, -Infinity);
-  return [solve(base, iters).plan, housePlan(base)].map((start, k) => liveRun(sc, start, Math.round(iters / 10), 777 + 100 * k));
+// than the player does at that moment. Three starting plans: the solver's tightest; one that
+// leaves spare minutes between flights; and the house planner's.
+function starts(sc, iters) { const base = scenarioAt(sc, -Infinity); return [solve(base, iters).plan, solve(base, iters, 0.25).plan, housePlan(base)]; }
+function liveSolveRuns(sc, iters, from) {
+  return (from || starts(sc, iters)).map((start, k) => liveRun(sc, start, Math.round(iters / 10), 777 + 100 * k));
 }
 const liveHouseRun = sc => liveRun(sc, housePlan(scenarioAt(sc, -Infinity)), 0);
 const liveHouse = sc => liveHouseRun(sc).plan;
 const bestOf = runs => runs.reduce((a, b) => b.score > a.score ? b : a);
 // The best live play found for a wave: what the gold target is set from, and what a debrief shows as the gold plan.
-function solution(sc, iters) { return bestOf([...liveSolveRuns(sc, iters || 4000), liveHouseRun(sc)]); }
+function solution(sc, iters, from) { return bestOf([...liveSolveRuns(sc, iters || 4000, from), liveHouseRun(sc)]); }
 // A plan that clears the shift (reaches silver) with as little change as possible: first the player's own plan,
 // repaired before the shift and at each disruption; failing that, the lowest-scoring computer run that still
 // reaches silver; failing that, gold. `kind` says which it is, so the page can label it honestly.
@@ -681,12 +757,34 @@ function clearingPlan(sc, mine, silver, iters) {
 // Targets: bronze beats the live house controller. Gold is the live solver, which learns of each
 // disruption only when it is announced, as the player does. Silver clears the shift: halfway to gold,
 // but never less than 40 points above the house unless gold itself is closer.
-function targets(sc, iters) {
-  const house = liveHouseRun(sc).score, gold = Math.max(house, solution(sc, iters).score), gap = gold - house;
+function targets(sc, iters, sol) {
+  const house = liveHouseRun(sc).score, gold = Math.max(house, (sol || solution(sc, iters)).score), gap = gold - house;
   return { house, silver: house + Math.max(Math.round(gap / 2), Math.min(gap, 40)), gold };
 }
 
-const Core = { CLS, RULES, TRAINING, t, hhmm, shift, twist, evaluate, housePlan, minDesks, delayCost, targets, scenarioAt, describe, lockAt, liveHouse, solution, solve,
+// Dealt waves come from a checked list (src/waves.json, made by tools/waves.js). Each wave has several sets of random
+// disruptions, and each set has its own medal targets. A set is listed only if the reference player, who learns of each
+// disruption when the player does, gets every flight away. So whatever is dealt can be solved.
+// ladder[n] and daily[n]: [[roll, [[seed, house, silver, gold], ...]], ...]
+const WAVES = typeof WAVE_LIST !== 'undefined' ? WAVE_LIST : (() => { try { return require('./waves.json'); } catch (e) { return { ladder: {}, daily: {} }; } })();
+const TOP = 16; // Beyond this the ladder keeps drawing from the last four shifts.
+function pack(level, entry, pickAt) {
+  const sc = level ? shift(level, entry ? entry[0] : 0) : JSON.parse(JSON.stringify(TRAINING));
+  const d = entry && entry[1][pickAt % entry[1].length];
+  sc.draw = d ? d[0] : 1; sc.events = drawEvents(sc, sc.draw);
+  if (d) sc.targets = { house: d[1], silver: d[2], gold: d[3] };
+  return sc;
+}
+// Wave k of shift n, with its disruption set number `at` (any whole number; it wraps round).
+function wave(n, k, at) { const lv = n > TOP ? TOP - 3 + (n - TOP - 1) % 4 : n, list = WAVES.ladder[lv] || [];
+  return pack(lv, list.length ? list[(k + (n > TOP ? Math.floor((n - TOP - 1) / 4) + 1 : 0)) % list.length] : null, at || 0); }
+const draws = (n, k) => { const lv = n > TOP ? TOP - 3 + (n - TOP - 1) % 4 : n, list = WAVES.ladder[lv] || []; return list.length ? list[k % list.length][1].length : 1; };
+// The daily shift: the same wave and disruptions for everyone on a date, harder as the week goes on.
+const DAILY_LEVELS = [14, 2, 4, 6, 8, 10, 12]; // Sunday first
+function dailyFor(y, m, d) { const day = Math.floor(Date.UTC(y, m - 1, d) / 864e5), dow = new Date(day * 864e5).getUTCDay(); return { level: DAILY_LEVELS[dow], week: Math.floor((day + 3) / 7) }; }
+function dailyWave(y, m, d) { const { level, week } = dailyFor(y, m, d), list = WAVES.daily[level] || []; return pack(level, list.length ? list[week % list.length] : null, 0); }
+
+const Core = { pierOk, liveRun, starts, sparedBy, repair, liveHouseRun, wave, draws, drawEvents, dailyWave, dailyFor, AIRPORTS, airportOf, shares,  CLS, RULES, TRAINING, t, hhmm, shift, twist, evaluate, housePlan, minDesks, delayCost, targets, scenarioAt, describe, lockAt, liveHouse, solution, solve,
   clearingPlan, changed, standBefore, closeBefore, failCost, maxDelayOf, decideSecs, budget, LAST_TWIST, CONDITIONS, isRemote, gateLead, deskCap };
 
 
@@ -695,51 +793,73 @@ const Core = { CLS, RULES, TRAINING, t, hhmm, shift, twist, evaluate, housePlan,
 (function(){
 const {RULES:R,CLS,hhmm,evaluate,housePlan,minDesks,scenarioAt,describe,lockAt,standBefore,failCost,maxDelayOf}=Core, $=id=>document.getElementById(id);
 const T0=330,T1=750,SPAN=T1-T0,pc=m=>((Math.max(T0,Math.min(T1,m))-T0)/SPAN*100).toFixed(3)+'%';
-const MS_PER_MIN=90;
+const MS_PER_MIN=130;
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const num=n=>n.toLocaleString('en-GB'), clone=o=>JSON.parse(JSON.stringify(o));
 const store={get(k){try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
 // Starting position for the training day: the allocations from the planner's own spreadsheet, conflicts included.
 const SHEET={stand:['S2','S1','S3','S4','S5','S2','S1','S6','S3','S4','S5','S2','S4','S3'],gate:['A2','A1','A3','B1','B2','A2','A1','A3'],desks:[2,1,1,1,1,2,1,2,2,2,2,1,2,1,2,2,2,2],delay:{4:3}};
-let sc,plan,sel,ev,known,tg=null,lvl=0,run=null,result=null,drag=null,dirty=false,noClick=false;
+let sc,wave0,daily=null,saved=null,plan,sel,ev,known,tg=null,lvl=0,run=null,result=null,drag=null,dirty=false,noClick=false;
 let progress=store.get('mw-progress')||0,rolls=store.get('mw-rolls')||{},medals=store.get('mw-medals')||{};
 const MED=['','Bronze','Silver','Gold'];
 const decideSecs=()=>Core.decideSecs(lvl);
 const P=()=>run?run.plan:plan;
 const now=()=>run?run.c:-Infinity;
 
+const today=()=>{const d=new Date();return[d.getFullYear(),d.getMonth()+1,d.getDate()]},DAYN=['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
+const dayKey=a=>a.map(x=>String(x).padStart(2,'0')).join('-');
+let days=store.get('mw-days')||{};
+// Days in a row with a finished daily shift, counting back from today (or yesterday, if today's is still to play).
+function streak(){let n=0,d=new Date();if(!days[dayKey(today())])d.setDate(d.getDate()-1);
+  while(days[dayKey([d.getFullYear(),d.getMonth()+1,d.getDate()])]){n++;d.setDate(d.getDate()-1)}return n}
+const shiftName=()=>daily?`Daily shift, ${DAYN[new Date(daily.d[0],daily.d[1]-1,daily.d[2]).getDay()]}`:lvl?'Shift '+lvl:'Training day';
 function options(){let h='<option value="0">Training day (the brief)</option>';
   if(medals[0])h=`<option value="0">Training day (the brief) · ${MED[medals[0]]}</option>`;
   for(let n=1;n<=progress+1;n++)h+=`<option value="${n}">Shift ${n}: ${Core.twist(n)}${medals[n]?' · '+MED[medals[n]]:''}</option>`;
-  $('scn').innerHTML=h;$('scn').value=lvl}
+  const dd=daily?daily.d:today(),done=days[dayKey(dd)];
+  h=`<option value="daily">Daily shift: ${DAYN[new Date(dd[0],dd[1]-1,dd[2]).getDay()]}, level ${Core.dailyFor(...dd).level}${done?' · '+(MED[done.m]||'played'):''}</option>`+h;
+  $('scn').innerHTML=h;$('scn').value=daily?'daily':lvl}
 function blank(){const p={};sc.flights.forEach(f=>p[f.id]={stand:null,gate:null,desks:1,delay:0,auto:true});return autoDesks(p),p}
 // Automatic desks: each flight gets the fewest desks that clear its passengers before check-in closes,
 // recalculated whenever its time or passenger count changes, until the player sets the number by hand.
-function autoDesks(pl){const s=run?scenarioAt(sc,run.c):scenarioAt(sc,-Infinity);
+function autoDesks(pl,at){const s=at||(run?scenarioAt(sc,run.c):scenarioAt(sc,-Infinity));
   for(const f of s.flights){const q=pl[f.id];if(!q||q.auto===false)continue;const L=run?lockAt(f,q,run.c):{state:'free',desks:0};
     if(L.state==='free'&&!L.desks)q.desks=Math.max(1,Math.min(R.maxDesks,minDesks(s,f,q.delay)))}}
 let hist=[];
 function snap(){hist.push({p:clone(P()),h:hints});if(hist.length>100)hist.shift()}
+// Each attempt at a wave draws its disruptions at random, never the same set twice running.
+function dealAttempt(){const k=rolls[lvl]||0,n=Core.draws(lvl,k),key='mw-draw-'+lvl+'-'+k,old=store.get(key);let at=Math.floor(Math.random()*n);if(n>1&&at===old)at=(at+1)%n;
+  store.set(key,at);return Core.wave(lvl,k,at)}
+// A new attempt at the wave on screen: same flights and plan, new disruptions (the daily shift keeps its own).
+function newAttempt(){if(!daily){sc=dealAttempt();tg=sc.targets||tg}else sc=clone(wave0);wave0=clone(sc)}
+// The notices, with the routine ones gathered into one line each.
+function notices(xs){const shut=[],late=[],rest=[];
+  for(const x of xs){let m;if((m=/^(\S+) out of use until (.+)\.$/.exec(x)))shut.push(`${m[1]} until ${m[2]}`);
+    else if((m=/^(\S+) closed (\S+) to (\S+)\.$/.exec(x)))shut.push(`${m[1]} ${m[2]} to ${m[3]}`);
+    else if((m=/^(\S+) aircraft arrived late, now departs (.+)\.$/.exec(x)))late.push(`${m[1]} (now ${m[2]})`);
+    else rest.push(x)}
+  if(shut.length)rest.push('Closed: '+shut.join(', ')+'.');if(late.length)rest.push('Running late: '+late.join(', ')+'.');return rest}
 function load(n){
   if(run)return;
   // A pending second tap belongs to the wave on screen: drop it when another one loads.
   if(armed){const x=$(armed.id);if(x){x.textContent=armed.orig;x.classList.remove('arm')}armed=null}
-  lvl=+n;sc=lvl?Core.shift(lvl,rolls[lvl]||0):Core.TRAINING;store.set('mw-last',lvl);
+  daily=n==='daily'?{d:today()}:null;
+  if(daily){sc=Core.dailyWave(...daily.d);lvl=sc.level}
+  else{lvl=+n;sc=dealAttempt();store.set('mw-last',lvl)}
+  wave0=clone(sc);
   plan=store.get('mw-plan-'+sc.id);
   if(!plan||sc.flights.some(f=>!plan[f.id])){plan=blank();
     if(!lvl)sc.flights.forEach((f,i)=>plan[f.id]={stand:SHEET.stand[i]||null,gate:SHEET.gate[i]||null,desks:SHEET.desks[i],delay:SHEET.delay[i]||0,auto:false});}
   hist=[];hints=store.get('mw-hints-'+sc.id)||0;
-  sel=sc.flights[0].id;mapT=null;result=null;soln=null;view='mine';tg=store.get('mw-tg6-'+sc.id);
-  const ne=sc.events.length,f0=sc.flights[0],notes=(lvl?sc.notes:[`Loaded with a first-draft plan, mistakes included. Red marks a problem. Stands open at 07:00, but the first flight needs its stand from ${hhmm(f0.dep-standBefore(f0))}.`])
-    .concat([`${ne} disruption${ne>1?'s':''} will be announced during the shift. Each one pauses the clock for ${decideSecs()} seconds while you re-plan.`]);
-  $('note').hidden=false;$('note').innerHTML=(lvl?'<b>Notices for shift '+lvl+'.</b> ':'')+notes.map(esc).join(' ');
-  $('bsum').textContent=`${lvl?'Shift '+lvl:'Training day'} · ${ne} disruption${ne>1?'s':''}, ${decideSecs()} s to re-plan each${lvl&&sc.notes.length?' · '+sc.notes.length+' notice'+(sc.notes.length>1?'s':''):''}`;
+  sel=sc.flights[0].id;mapT=null;result=null;soln=null;view='mine';tg=sc.targets||null;
+  const f0=sc.flights[0],notes=(lvl?notices(sc.notes):[`Loaded with a first-draft plan, mistakes included. Red marks a problem. Stands open at 07:00, but the first flight needs its stand from ${hhmm(f0.dep-standBefore(f0))}.`])
+    .concat([`Disruptions hit at random, with no warning. Each one pauses the clock for ${decideSecs()} seconds while you re-plan.`]);
+  $('note').hidden=false;$('note').innerHTML=`<b>${lvl?'Notices for this shift':'About this plan'}</b><ul>${notes.map(x=>'<li>'+esc(x)+'</li>').join('')}</ul>`;
+  $('bsum').textContent=`${shiftName()} · ${decideSecs()} s to re-plan each disruption${lvl&&sc.notes.length?' · '+notices(sc.notes).length+' notices':''}`;
   briefState=null;
-  $('house').hidden=!!lvl;$('reroll').hidden=!lvl;options();render();
-  if(!tg)setTimeout(()=>{const id=sc.id,t=Core.targets(sc);store.set('mw-tg6-'+id,t);if(sc.id!==id)return;
-    // A wave where even the solver cannot beat the house by 20 points is no test: deal another.
-    if(lvl&&t.gold-t.house<20&&(load.skips=(load.skips||0)+1)<6){rolls[lvl]=(rolls[lvl]||0)+1;store.set('mw-rolls',rolls);load(lvl);return}
-    load.skips=0;tg=t;render()},30);
+  $('house').hidden=!!lvl;$('reroll').hidden=!lvl||!!daily;options();render();
+  if(!tg)setTimeout(()=>{const id=sc.id,t=Core.targets(sc);if(sc.id!==id)return;
+    tg=t;render()},30);
 }
 
 // Editing, with the live-shift locks applied.
@@ -755,7 +875,22 @@ function apply(id,patch){
   P()[id]=np;
 }
 function save(){autoDesks(P());if(!run){store.set('mw-plan-'+sc.id,plan);result=null}render()}
-function set(id,patch){if(result)return;snap();apply(id,patch);save()}
+// Picking a stand also picks a gate when the flight has none, or has one on the wrong pier: the smallest that is free.
+function autoGate(id,patch){
+  if(!patch.stand)return;const f=known.flights.find(x=>x.id===id),q=P()[id],st=known.stands.find(x=>x.id===patch.stand),g0=known.gates.find(x=>x.id===q.gate);
+  if(!st||lockOf(id).state!=='free'||'gate'in patch||(g0&&Core.pierOk(known,st,g0)))return;
+  const tmp=clone(P());Object.assign(tmp[id],patch);let best=null,bn=1e9;
+  for(const g of known.gates.filter(x=>CLS[x.cls]>=CLS[f.cls]&&Core.pierOk(known,st,x)).sort((a,b)=>CLS[a.cls]-CLS[b.cls])){tmp[id].gate=g.id;const n=evaluate(known,tmp).flights[id].issues.filter(i=>/^Gate/.test(i)).length;if(n<bn){bn=n;best=g.id}}
+  if(best&&(bn===0||g0))patch.gate=best}
+function set(id,patch){if(result)return;snap();autoGate(id,patch);apply(id,patch);save()}
+// Place the quieter half: the flights that share their stand time with the fewest others, on whatever is still free.
+// The rush, where the choices matter, stays with the player.
+function placeEasy(){const fixed={},w=known.flights.map(f=>({f,a:f.dep-standBefore(f),b:f.dep+R.after}));
+  for(const x of w)x.n=w.filter(y=>y.a<x.b&&x.a<y.b).length;
+  const quiet=w.slice().sort((x,y)=>x.n-y.n||x.a-y.a).slice(0,Math.ceil(w.length/2)).map(x=>x.f).sort((a,b)=>a.dep-b.dep);
+  for(const f of known.flights){const q=plan[f.id];if(q.stand)fixed[f.id]={all:true,plan:q}}
+  const np=housePlan(known,quiet.filter(f=>!fixed[f.id]),null,fixed,0);snap();
+  for(const f of quiet)if(!fixed[f.id]&&np[f.id]&&np[f.id].stand)Object.assign(plan[f.id],{stand:np[f.id].stand,gate:np[f.id].gate,delay:0});save()}
 function undo(){if(result||!hist.length)return;const s0=hist.pop();
   if(run){for(const f of sc.flights)apply(f.id,s0.p[f.id])}else{plan=s0.p;setHints(s0.h)}save()}
 // Suggest a fix: re-plan just this flight around everyone else, the way the house controller would.
@@ -775,7 +910,7 @@ function status(f,r){
   if(!run)return r.ok?['ok',r.delay?'Delay +'+r.delay:'On time']:['bad',r.issues.length+' problem'+(r.issues.length>1?'s':'')];
   const c=run.c;
   if(!r.ok)return['bad',r.issues.length+' problem'+(r.issues.length>1?'s':'')];
-  if(c>=r.dep-R.gateClose)return['wait','Gate closed'];
+  if(c>=r.dep-R.gateClose)return['wait','Gate shut'];
   if(c>=ev.win[f.id].gate[0])return['wait','Boarding'];
   if(c>=r.dep-standBefore(f))return['wait','On stand'];
   if(c>=f.open)return['wait','Check-in'];return['wait',r.delay?'Delay +'+r.delay:'Scheduled'];
@@ -791,10 +926,10 @@ function renderScore(){
   let s,label;
   if(result){s=result.score;label='Final score'}
   else if(run){s=Object.values(run.frozen).reduce((a,z)=>a+z.points,0)-hints*HINT;label='Score so far'}
-  else{s=ev.score-hints*HINT;label='Projected · before disruptions'}
+  else{s=ev.score-hints*HINT;label=ev.departed<ev.total?'If you started now':'Projected · before disruptions'}
   const gone=run?Object.values(run.frozen).filter(z=>z.ok).length:ev.departed;
-  $('score').innerHTML=`<div><b>${num(s)}</b><span>${label}</span></div><div><b>${result?result.departed:gone}/${ev.total}</b><span>${run||result?'Departed':'Set to depart'}</span></div>`;
-  $('ladder').innerHTML=ladder(s,!run&&!result,result?'Final':run?'So far':'Projected');
+  $('score').innerHTML=`<div><b>${num(s)}</b><span>${label}</span></div>${run?`<div><b>${num(ev.score-hints*HINT)}</b><span>On course for</span></div>`:''}<div><b>${result?result.departed:gone}/${ev.total}</b><span>${run||result?'Departed':'Set to depart'}</span></div>`;
+  $('ladder').innerHTML=ladder(run?ev.score-hints*HINT:s,!result,result?'Final':run?'On course for':'Projected');
 }
 // The medal ladder: the house controller's score (beat it for bronze), silver (clears the shift) and gold, with a marker for score s.
 // A score far below the house controller is pinned to the left end, so the medal steps stay readable.
@@ -836,26 +971,35 @@ function quickFixes(f){
   if(q.stand&&q.gate)for(let d=Math.max(q.delay+1,L.minDelay);d<=maxDelayOf(f);d++)if(tryP(`Hold ${d-q.delay} min`,{delay:d}))break;
   return out.sort((a,b)=>a.left-b.left||b.d-a.d).slice(0,3);
 }
-let fixes=[];
+let fixes=[],big=null;
+// When no single change works: clear this flight's problem by re-planning up to three flights together.
+function bigFix(f){const b=P();let best=null;
+  for(let seed=1;seed<=4;seed++){const np=Core.repair(known,b,run?run.c:-Infinity,120,seed*97,3),e=evaluate(known,np);
+    if(e.flights[f.id].ok&&(!best||e.score>best.e.score))best={np,e,ids:Core.changed(b,np)}}
+  return best}
+// The next flight on the board with a problem, after flight id (wrapping round), or null.
+function nextProblem(id){const fr=FRZ()||{},fl=known.flights,i=fl.findIndex(x=>x.id===id);
+  for(let k=1;k<=fl.length;k++){const f=fl[(i+k)%fl.length];if(f.id!==id&&!fr[f.id]&&!ev.flights[f.id].ok)return f}return null}
+function nextHtml(f){if(result)return'';const n=nextProblem(f.id);return n?`<div class="ctl"><button class="nextp" id="nextp" title="Keyboard: N">Next problem: ${n.id}</button></div>`:''}
 // Each problem is shown on the row of the control that fixes it. Every row keeps a message line of fixed height,
 // empty when that row is fine, so a problem appearing never moves the buttons.
 const ROWS=[['stand',/^(Stand|No stand)/],['gate',/^(Gate|No gate)/],['desks',/desk|check-in/i],['delay',/Crew out of hours|ATC slot|^Runway/],['crew',/turnaround crew/]];
 const rowOf=i=>(ROWS.find(([,re])=>re.test(i))||['other'])[0];
 function rowMsg(f,issues,row){const xs=issues.filter(i=>rowOf(i)===row),txt=xs.map(i=>i+'. '+todo(i,f)).join(' ');
-  return `<div class="msg${row==='crew'?' tall':''}"${txt?` title="${esc(txt)}"`:''}>${xs.map(i=>`<span class="bad">${esc(i)}.</span> <span class="todo">${esc(todo(i,f))}</span>`).join(' ')}</div>`}
+  return `<div class="msg${row==='crew'?' tall':row==='delay'||row==='desks'?' short':''}"${txt?` title="${esc(txt)}"`:''}>${xs.map(i=>`<span class="bad">${esc(i)}.</span> <span class="todo">${esc(todo(i,f))}</span>`).join(' ')}</div>`}
 function renderEditor(){
   const f=known.flights.find(x=>x.id===sel),p=VP()[f.id],r=ev.flights[f.id],w=ev.win[f.id],L=lockOf(f.id),fz=(FRZ()||{})[f.id]||null;
   const facLock=L.state!=='free',gateLock=facLock&&!L.gateFree,deskLock=facLock||!!L.desks,iss=fz||result?[]:r.issues,m=row=>rowMsg(f,iss,row);
   const chips=(kind,list)=>list.map(x=>{const lk=kind==='gate'?gateLock:facLock,small=CLS[x.cls]<CLS[f.cls],pr=small||lk?[]:probe(f,kind,x.id);
-    return `<button class="chip${p[kind]===x.id?' on':''}${pr.length?' clash':''}" data-set="${kind}" data-v="${x.id}" ${small||lk?'disabled':''} title="${esc(small?'Too small for class '+f.cls:pr[0]||'Free')}" aria-pressed="${p[kind]===x.id}">${x.id}<small>${x.remote?'coach':x.cls}</small></button>`}).join('');
+    return `<button class="chip${p[kind]===x.id?' on':''}${pr.length?' clash':''}" data-set="${kind}" data-v="${x.id}" ${small||lk?'disabled':''} title="${esc(small?'Too small for class '+f.cls:pr[0]||'Free')}" aria-pressed="${p[kind]===x.id}">${x.id}<small>${x.remote?'coach':x.cls}</small>${x.pier?`<i class="pier p${x.pier}">${x.pier}</i>`:''}</button>`}).join('');
   const lockMsg=fz?(fz.ok?`Departed ${hhmm(fz.dep)}${fz.delay?', '+fz.delay+' min late':''}, ${fz.points} points.`:`Cancelled: ${esc(fz.issues[0]||'')}.`)
     :L.state==='stand'?(L.gateFree?`Aircraft is on stand. You can still change its gate until boarding starts at ${hhmm(w.gate[0])}, or hold it.`:'Aircraft is on stand and boarding. You can only hold it (add delay).'):L.desks?'Check-in has opened, so its desk count is fixed.':'';
   $('editor').innerHTML=`<div class="ed-h"><b>${f.id}</b><span>${esc(f.dest)} · departs ${hhmm(f.dep)}${p.delay?' → '+hhmm(r.dep):''} · ${f.pax} pax · class ${f.cls}${f.high?' · high priority ★':''}${f.late?' · inbound late':''}</span></div>
   <div class="ctls">
-  <div class="fld"><span class="l">Stand</span><div class="chips">${chips('stand',known.stands)}<em class="need">held ${hhmm(w.stand[0])} to ${hhmm(w.stand[1])}${Core.isRemote(known,p.stand)?` · remote: passengers by coach, so the gate is needed ${R.coach} min earlier, −${R.remoteCost} points`:''}</em></div>${m('stand')}</div>
-  <div class="fld"><span class="l">Gate</span><div class="chips">${chips('gate',known.gates)}<em class="need">held ${hhmm(w.gate[0])} to ${hhmm(w.gate[1])} · gate closes ${hhmm(r.dep-R.gateClose)}${r.overrun?` · runs ${r.overrun} min past closing, −${r.overrun*R.overrunCost} points`:''}</em></div>${m('gate')}</div>
-  <div class="fld"><span class="l">Desks</span><div class="step"><button data-desk="-1" aria-label="Fewer desks" ${p.desks<=1||deskLock?'disabled':''}>−</button><b>${p.desks}</b><button data-desk="1" aria-label="More desks" ${p.desks>=R.maxDesks||deskLock?'disabled':''}>+</button><button class="chip${p.auto!==false?' on':''}" data-auto="1" ${deskLock?'disabled':''} aria-pressed="${p.auto!==false}" title="Automatic: the fewest desks that finish check-in in time">Auto</button><em>check-in ${hhmm(f.open)} to ${hhmm(r.ciEnd)}, closes ${hhmm(r.close)} · needs at least ${minDesks(known,f,p.delay)}</em></div>${m('desks')}</div>
+  <div class="fld"><span class="l">Stand <em>${Core.isRemote(known,p.stand)?`coach: gate ${R.coach} min earlier, −${R.remoteCost} · `:''}held ${hhmm(w.stand[0])} to ${hhmm(w.stand[1])}</em></span><div class="chips">${chips('stand',known.stands)}</div>${m('stand')}</div>
+  <div class="fld"><span class="l">Gate <em>${r.overrun?`${r.overrun} min past closing, −${r.overrun*R.overrunCost} · `:''}held ${hhmm(w.gate[0])} to ${hhmm(w.gate[1])}</em></span><div class="chips">${chips('gate',known.gates)}</div>${m('gate')}</div>
   <div class="fld"><span class="l">Delay</span><div class="step"><button data-delay="-5" ${p.delay-1<L.minDelay||fz?'disabled':''}>−5</button><button data-delay="-1" ${p.delay-1<L.minDelay||fz?'disabled':''}>−1</button><b>+${p.delay}</b><button data-delay="1" ${p.delay>=R.maxDelay||fz?'disabled':''}>+1</button><button data-delay="5" ${p.delay>=R.maxDelay||fz?'disabled':''}>+5</button><em>first ${R.grace} min free, then ${f.high?R.delayHigh:R.delayNormal} pt${f.high?'s':''} a minute${p.delay>R.grace?` · costing ${Core.delayCost(f,p.delay)}`:''}${f.slotMax!==undefined?` · ATC slot: at most +${f.slotMax}`:''}${f.crew!==undefined?` · crew out of hours after +${f.crew}`:''}</em></div>${m('delay')}</div>
+  <div class="fld"><span class="l">Desks</span><div class="step"><button data-desk="-1" aria-label="Fewer desks" ${p.desks<=1||deskLock?'disabled':''}>−</button><b>${p.desks}</b><button data-desk="1" aria-label="More desks" ${p.desks>=R.maxDesks||deskLock?'disabled':''}>+</button><button class="chip${p.auto!==false?' on':''}" data-auto="1" ${deskLock?'disabled':''} aria-pressed="${p.auto!==false}" title="Automatic: the fewest desks that finish check-in in time">Auto</button><em>check-in ${hhmm(f.open)} to ${hhmm(r.ciEnd)}, closes ${hhmm(r.close)} · needs at least ${minDesks(known,f,p.delay)}</em></div>${m('desks')}</div>
   ${known.teams?`<div class="fld"><span class="l">Crew</span><em class="need">needs a turnaround crew ${hhmm(r.dep-f.svc)} to ${hhmm(r.dep)} (its last ${f.svc} min) · ${known.teams} crews on duty; delay the flight to move this later</em>${m('crew')}</div>`:''}
   </div>
   <div class="status">
@@ -863,6 +1007,7 @@ function renderEditor(){
   ${fz||result?'':(()=>{const other=r.issues.filter(i=>rowOf(i)==='other');
     return `<ul class="issues${other.length?' clash':''}">${!r.issues.length?`<li class="fine">Good to go, worth ${r.points} points.</li>`:other.map(i=>'<li>'+esc(i)+'. <span class="todo">'+esc(todo(i,f))+'</span></li>').join('')+(other.length<r.issues.length?`<li>${r.issues.length-other.length} problem${r.issues.length-other.length>1?'s':''} shown in red on the row${r.issues.length-other.length>1?'s':''} above that fix${r.issues.length-other.length>1?'':'es'} ${r.issues.length-other.length>1?'them':'it'}.</li>`:'')}</ul>`})()}
   ${fixHtml(f,fz)}
+  ${nextHtml(f)}
   ${result&&soln?`<div class="cmp">You: ${facTxt(run0.plan[f.id])}${run0.frozen[f.id].ok?'':' (cancelled)'}<br>${MED[medal(soln.score)]||'Best'} plan: ${facTxt(soln.plan[f.id])}${solFrozen[f.id]&&!solFrozen[f.id].ok?' (cancelled)':''}</div>`:''}
   </div>
 `;
@@ -872,6 +1017,7 @@ function renderEditor(){
 function todo(i,f){let m;
   if(/^No stand/.test(i))return 'Pick a stand above, or drag the bar onto a stand row.';
   if(/^No gate/.test(i))return 'Pick a gate above.';
+  if((m=/^Gate \S+ is on pier (\S), but stand \S+ is on pier (\S)/.exec(i)))return `Pick a gate on pier ${m[2]}, or move the aircraft to a stand on pier ${m[1]}.`;
   if(/too small/.test(i))return `Pick one marked ${f.cls}${f.cls==='L'?'':' or larger'}.`;
   if(/ opens at /.test(i))return 'Hold the flight, or pick one that is open earlier.';
   if(/ closes at /.test(i))return `Cut its hold, or pick a stand or gate that stays open later (up to ${R.closeGrace} min past closing is allowed at ${R.overrunCost} points a minute).`;
@@ -894,14 +1040,14 @@ function confirmTap(b,ask){const t=performance.now();if(armed&&armed.id===b.id&&
 let showFix=null,briefState=null;
 // Phone layout: the board, the flight editor and the stand plan each get the whole screen, picked from the bar at the bottom.
 const narrow=matchMedia('(max-width:760px)');
-function showTab(t){const d=document.querySelector('.desk');if(d.dataset.tab===t)return;d.dataset.tab=t;
+function showTab(t){const d=document.querySelector('.desk');d.dataset.tab=t;
   document.querySelectorAll('#tabs button').forEach(b=>{b.classList.toggle('on',b.dataset.tab===t);b.setAttribute('aria-pressed',b.dataset.tab===t)});
-  if(narrow.matches){const y=d.getBoundingClientRect().top;const a=$('alert');const off=a&&!a.hidden?a.offsetHeight+8:0;if(y<off)window.scrollBy(0,y-off)}}
+  if(narrow.matches){const y=d.getBoundingClientRect().top;const a=$('alert');const off=a&&!a.hidden?a.offsetHeight+8:0;if(y<off||(!$('alert').hidden&&y>off+40))window.scrollBy(0,y-off)}}
 // Quick fixes stay hidden until the player asks for a hint on this flight.
 function fixHtml(f,fz){
   if(fz||result||!ev.flights[f.id].issues.length){fixes=[];return''}
   if(showFix!==f.id){fixes=[];return`<div class="ctl"><button id="hint">Show a hint</button></div>`}
-  fixes=quickFixes(f);if(!fixes.length)return`<div class="lock">No quick fix for this flight on its own. Try moving or holding another flight first.</div>`;
+  fixes=quickFixes(f);if(!fixes.length){big=bigFix(f);return big?`<div class="fld"><span class="l">Bigger fix</span><div class="fixes"><button id="bigfix" class="best">Re-plan ${big.ids.join(', ')} together<small>no single change works · costs ${2*HINT} points</small></button></div></div>`:`<div class="lock">No quick fix for this flight on its own. Try moving or holding another flight first.</div>`}
   return `<div class="fld"><span class="l">Quick fixes</span><div class="fixes">${fixes.map((x,i)=>`<button data-fix="${i}" class="${i?'':'best'}">${esc(x.label)}<small>${x.left?`${x.left} problem${x.left>1?'s':''} left · `:''}${x.d>=0?'+':''}${num(x.d)} points${x.hint?` (incl. −${HINT} for the hint)`:''}</small></button>`).join('')}</div></div>`}
 // The limit can change over the morning (staff sickness), so it is drawn as a stepped line.
 function chart(load,cap,peak,what){
@@ -914,30 +1060,38 @@ function chart(load,cap,peak,what){
 }
 // The Ops desk timeline: one bar per flight on its stand row, spanning the stand time, labelled with its gate.
 // The bar's dark end is the stretch it needs a turnaround crew. Gates sit below as thin rows; crews and desks as load charts.
-function bar(f,kind,w,PL,FR,top){
+function bar(f,kind,w,PL,FR,top,slim){
   const r=ev.flights[f.id],fz=FR[f.id],L=lockOf(f.id),span=w[1]-w[0];
   const bad=!fz&&(kind==='gate'?r.issues.some(i=>i.startsWith('Gate ')):r.issues.length>0);
   let label=(bad?'<i class="warn" aria-hidden="true">!</i>':'')+esc(f.id)+(f.high&&kind==='stand'?'★':'')+(kind==='stand'?` <b class="sz">${f.cls}</b>`:''),crew='';
-  if(kind==='stand'){label+=`<small>${PL[f.id].gate?'gate '+PL[f.id].gate:'no gate'}</small>`;
+  if(kind==='stand'){if(!slim)label+=`<small>${PL[f.id].gate?'gate '+PL[f.id].gate:'no gate'}</small>`;
     if(known.teams){const a=r.dep-f.svc,short=r.issues.some(i=>i.includes('turnaround crew'));
       crew=`<i class="crew${short?' short':''}" style="left:${((a-w[0])/span*100).toFixed(2)}%;width:${(f.svc/span*100).toFixed(2)}%"></i>`}}
   const tip=`${f.id} ${f.dest} · ${kind} ${hhmm(w[0])}–${hhmm(w[1])} · departs ${hhmm(r.dep)}${kind==='stand'&&known.teams?` · crew ${hhmm(r.dep-f.svc)}–${hhmm(r.dep)}`:''}${kind==='gate'?' · gate closes '+hhmm(r.dep-R.gateClose):''}${bad?' · problem: '+r.issues.join('; '):''} · drag to move`;
-  return `<button class="blk${bad?' bad':''}${f.id===sel?' sel':''}${fz?' gone':L.state!=='free'?' locked':''}" data-f="${f.id}" data-k="${kind}" style="left:${pc(w[0])};width:calc(${pc(w[1])} - ${pc(w[0])})${top!==undefined?`;top:${top}px;bottom:auto;height:34px`:''}" title="${esc(tip)}">${crew}<span>${label}</span></button>`;
+  return `<button class="blk${bad?' bad':''}${f.id===sel?' sel':''}${fz?' gone':L.state!=='free'?' locked':''}" data-f="${f.id}" data-k="${kind}" style="left:${pc(w[0])};width:calc(${pc(w[1])} - ${pc(w[0])})${top!==undefined?`;top:${top}px;bottom:auto;height:${slim?18:34}px!important`:''}" title="${esc(tip)}">${crew}<span>${label}</span></button>`;
 }
 function renderTL(){
-  $('tlkey').hidden=mapView;$('vt0').className=mapView?'':'on';$('vt1').className=mapView?'on':'';$('vt0').setAttribute('aria-pressed',!mapView);$('vt1').setAttribute('aria-pressed',mapView);
+  $('tlkey').hidden=mapView;$('kcrew').hidden=!known.teams;$('vt0').className=mapView?'':'on';$('vt1').className=mapView?'on':'';$('vt0').setAttribute('aria-pressed',!mapView);$('vt1').setAttribute('aria-pressed',mapView);
   document.querySelector('.desk').classList.toggle('mapmode',mapView);
   if(mapView){$('tl').innerHTML=renderMap();return}
   const PL=VP(),FR=FRZ()||{};
+  const gaps=(kind,x)=>{let h='';
+    // Minutes to spare between one flight and the next on the same stand or gate.
+    const xs=known.flights.filter(f=>PL[f.id][kind]===x.id&&!FR[f.id]).map(f=>ev.win[f.id][kind]).sort((a,b)=>a[0]-b[0]);
+    for(let i=1;i<xs.length;i++){const g=xs[i][0]-xs[i-1][1];if(g>=0&&g<=90)h+=`<div class="gap" style="left:${pc(xs[i-1][1])};width:calc(${pc(xs[i][0])} - ${pc(xs[i-1][1])})">${g>=8?g:''}</div>`}
+    return h};
+  // The other half (or the whole) of a shared stand is out of use while this one is taken.
+  const taken=(kind,x)=>kind!=='stand'||!known.shared?'':known.flights.filter(f=>{const o=PL[f.id].stand;return o&&o!==x.id&&!FR[f.id]&&Core.shares(known,o,x.id)}).map(f=>{const w=ev.win[f.id].stand;return `<div class="shut half" title="Taken: ${f.id} is on ${PL[f.id].stand}" style="left:${pc(w[0])};width:calc(${pc(w[1])} - ${pc(w[0])})"></div>`}).join('');
   const row=(kind,x,thin)=>{const blks=known.flights.filter(f=>PL[f.id][kind]===x.id).map(f=>bar(f,kind,ev.win[f.id][kind],PL,FR)).join('');
     const shuts=(x.shuts||[]).map(c=>`<div class="shut hatch" title="Closed ${hhmm(c[0])}–${hhmm(c[1])}" style="left:${pc(c[0])};width:calc(${pc(c[1])} - ${pc(c[0])})">${thin?'':'<b>closed</b>'}</div>`).join('');
-    return `<div class="r${thin?' thin':''}${x.remote?' remote':''}"><div class="lab"${x.remote?` title="Remote stand: passengers by coach, gate needed ${R.coach} min earlier, −${R.remoteCost} points"`:''}><b>${x.id}</b> ${x.cls}${x.remote?'<small>coach</small>':''}</div><div class="trk" data-row="${kind}" data-v="${x.id}"><div class="shut" style="left:0;width:${pc(x.from)}"></div><div class="shut" style="left:${pc(x.to)};right:0"></div>${shuts}${blks}</div></div>`};
+    return `<div class="r${thin?' thin':''}${x.remote?' remote':''}"><div class="lab"${x.remote?` title="Remote stand: passengers by coach, gate needed ${R.coach} min earlier, −${R.remoteCost} points"`:''}${x.id.length>2?' data-long="1"':''}><b>${x.id}</b> ${x.cls}${x.remote?'<small>coach</small>':x.pier?`<i class="pier p${x.pier}" title="Pier ${x.pier}">${x.pier}</i>`:''}</div><div class="trk" data-row="${kind}" data-v="${x.id}"><div class="shut" style="left:0;width:${pc(x.from)}"></div><div class="shut" style="left:${pc(x.to)};right:0"></div>${taken(kind,x)}${shuts}${gaps(kind,x)}${blks}</div></div>`};
   // Flights with no stand yet: stacked in lanes on their own row, ready to drag onto a stand.
-  const loose=known.flights.filter(f=>!PL[f.id].stand).map(f=>({f,w:ev.win[f.id].stand})).sort((a,b)=>a.w[0]-b.w[0]),lanes=[];
+  const loose=known.flights.filter(f=>!PL[f.id].stand).map(f=>({f,w:ev.win[f.id].stand})).sort((a,b)=>a.w[0]-b.w[0]),lanes=[],tight=known.stands.length>8,big3=()=>lanes.length>3;
   for(const x of loose){const l=lanes.find(l=>l[l.length-1].w[1]<=x.w[0]);l?l.push(x):lanes.push([x])}
-  const none=lanes.length?`<div class="r none"><div class="lab"><b>None</b></div><div class="trk" data-row="stand" data-v="" style="height:${lanes.length*38+4}px">${lanes.map((l,i)=>l.map(x=>bar(x.f,'stand',x.w,PL,FR,3+i*38)).join('')).join('')}</div></div>`:'';
+  const none=lanes.length?`<div class="r none${big3()?' slim':''}"><div class="lab"><b>None</b></div><div class="trk" data-row="stand" data-v="" style="height:${lanes.length*(big3()?21:38)+4}px!important">${lanes.map((l,i)=>l.map(x=>bar(x.f,'stand',x.w,PL,FR,3+i*(big3()?21:38),big3())).join('')).join('')}</div></div>`:'';
   let ax='';for(let m=T0;m<T1;m+=30)ax+=`<i class="${m%60?'hh':''}" style="left:${pc(m)}">${hhmm(m)}</i>`;
   const axis=`<div class="r"><div></div><div class="axis">${ax}</div></div>`;
+  $('tl').classList.toggle('dense',tight);
   $('tl').innerHTML=`${axis}<div class="grp">Stands · held ${R.stand.S} min before departure (S), ${R.stand.M} (M) or ${R.stand.L} (L), to ${R.after} after</div>${none}${known.stands.map(x=>row('stand',x)).join('')}
   <div class="grp">Gates · held from ${R.gateBefore} min before (${R.gateBefore+R.coach} for a remote stand) to ${R.after} after · closes ${R.gateClose} min before</div>${known.gates.map(x=>row('gate',x,true)).join('')}
   ${known.teams?chart(ev.teamLoad,known.teams,ev.teamPeak,'Turnaround crews'):''}${chart(ev.load,m=>Core.deskCap(known,m),ev.peak,'Check-in desks')}${axis}${run?`<div class="cursor" id="cur"></div>`:''}`;
@@ -949,30 +1103,30 @@ let mapView=false,mapT=null,selKind='stand';
 const PLANE='M0,-60C6,-60 8,-50 8,-40L8,-12 62,14 62,24 8,12 8,40 22,52 22,60 0,55 -22,60 -22,52 -8,40 -8,12 -62,24 -62,14 -8,-12 -8,-40C-8,-50 -6,-60 0,-60Z';
 function mapTime(){return run?run.c:result?(mapT??T0+60):(mapT??Math.max(T0,Math.min(...known.flights.map(f=>ev.win[f.id].stand[0]))))}
 function renderMap(){
-  const PL=VP(),FR=FRZ()||{},t=mapTime(),W=900,nS=known.stands.length,nG=known.gates.length,sw=(W-40)/nS,gw=(W-140)/nG;
+  const PL=VP(),FR=FRZ()||{},t=mapTime(),W=900,nS=known.stands.length,nG=known.gates.length,sw=(W-40)/nS,ps=Math.min(1,sw/135),gw=(W-140)/nG,small=nS>8,PC={A:'#2f6db5',B:'#7a4fa3',C:'#17766b'};
   const open=(x)=>t>=x.from&&t<x.to&&!(x.shuts||[]).some(c=>t>=c[0]&&t<c[1]);
   const gx={};known.gates.forEach((g,i)=>gx[g.id]=120+gw*i+gw/2);
   const on=(kind,id)=>known.flights.filter(f=>PL[f.id][kind]===id&&!FR[f.id]&&ev.win[f.id][kind][0]<=t&&t<ev.win[f.id][kind][1]);
-  let o=`<svg viewBox="0 0 ${W} 362" role="img" aria-label="Apron at ${hhmm(t)}"><rect x="20" y="16" width="${W-40}" height="64" rx="6" fill="var(--board)"/><text x="36" y="55" font-family="Barlow Condensed" font-weight="700" font-size="20" fill="var(--board-ink)" letter-spacing="2">PIER</text>`;
+  let o=`<svg viewBox="0 0 ${W} 362" role="img" aria-label="Apron at ${hhmm(t)}"><rect x="20" y="16" width="${W-40}" height="64" rx="6" fill="var(--board)"/><text x="36" y="55" font-family="Barlow Condensed" font-weight="700" font-size="20" fill="var(--board-ink)" letter-spacing="2">${known.piers?'GATES':'PIER'}</text>`;
   // For the selected flight, each stand and gate says whether it fits over that flight's whole time there.
   const sf=FR[sel]?null:known.flights.find(x=>x.id===sel)||null,canMove=!!sf&&!result&&lockOf(sf.id).state==='free';
   const fit=(kind,x)=>!canMove?null:CLS[x.cls]<CLS[sf.cls]?'small':PL[sf.id][kind]===x.id?'here':probe(sf,kind,x.id).length?'clash':'ok';
   const ring={ok:'var(--ok)',clash:'var(--bad)',here:'var(--accent)'};
   for(const g of known.gates){const fl=on('gate',g.id),x=gx[g.id],shut=g.from!==undefined&&!open(g),bad=fl.length>1||fl.some(f=>ev.flights[f.id].issues.some(i=>i.startsWith('Gate '))),ft=fit('gate',g);
     const fill=ft==='small'?'var(--board)':shut?'var(--shut)':bad?'var(--blk-bad)':fl.length?'var(--blk-ok)':'var(--board-line)',ink=ft==='small'?'var(--board-dim)':fl.length||shut||bad?'var(--ink)':'var(--board-ink)';
-    o+=`<g data-row="gate" data-v="${g.id}"><title>Gate ${g.id} (${g.cls})${fl.length?': '+fl.map(f=>f.id).join(', '):': free'}</title><rect x="${x-34}" y="26" width="68" height="44" rx="4" fill="${fill}" stroke="${ring[ft]||(bad?'var(--bad)':'none')}" stroke-width="${ring[ft]?4:2}"${ft==='clash'?' stroke-dasharray="6 4"':''}/><text x="${x}" y="46" text-anchor="middle" font-family="B612 Mono" font-size="15" font-weight="700" fill="${ink}">${g.id}</text><text x="${x}" y="62" text-anchor="middle" font-family="B612 Mono" font-size="10" fill="${ink}">${fl.length?fl.map(f=>f.id).join(' '):g.cls}</text></g>`}
+    o+=`<g data-row="gate" data-v="${g.id}"><title>Gate ${g.id} (${g.cls})${fl.length?': '+fl.map(f=>f.id).join(', '):': free'}</title>${g.pier?`<rect x="${x-gw/2+1}" y="17" width="${gw-2}" height="6" fill="${PC[g.pier]}"/>`:''}<rect x="${x-Math.min(34,gw/2-3)}" y="26" width="${Math.min(68,gw-6)}" height="44" rx="4" fill="${fill}" stroke="${ring[ft]||(bad?'var(--bad)':'none')}" stroke-width="${ring[ft]?4:2}"${ft==='clash'?' stroke-dasharray="6 4"':''}/><text x="${x}" y="46" text-anchor="middle" font-family="B612 Mono" font-size="15" font-weight="700" fill="${ink}">${g.id}</text><text x="${x}" y="62" text-anchor="middle" font-family="B612 Mono" font-size="10" fill="${ink}">${fl.length?fl.map(f=>f.id).join(' '):g.cls}</text></g>`}
   known.stands.forEach((x,i)=>{const cx=20+sw*i+sw/2,fl=on('stand',x.id),shut=!open(x),bad=fl.length>1,ft=fit('stand',x);
-    o+=`<g data-row="stand" data-v="${x.id}"><title>Stand ${x.id} (${x.cls})${shut?' closed':''}</title><rect x="${cx-sw/2+6}" y="110" width="${sw-12}" height="200" rx="4" fill="${ft==='small'?'var(--shut)':ft==='ok'?'color-mix(in srgb,var(--ok) 12%,var(--surface))':shut?'var(--shut)':'var(--surface)'}" stroke="${ring[ft]||(bad?'var(--bad)':'var(--line)')}" stroke-width="${ring[ft]?4:2}"${ft==='clash'||(shut&&!ring[ft])?' stroke-dasharray="8 6"':''} opacity="${ft==='small'?.55:1}"/><text x="${cx}" y="134" text-anchor="middle" font-family="Barlow Condensed" font-weight="700" font-size="20" fill="var(--ink)">${x.id} <tspan font-size="14" fill="var(--muted)">${x.cls}</tspan></text><line x1="${cx}" y1="146" x2="${cx}" y2="300" stroke="var(--accent)" stroke-width="2" pointer-events="none"/>`;
+    o+=`<g data-row="stand" data-v="${x.id}"><title>Stand ${x.id} (${x.cls})${shut?' closed':''}</title><rect x="${cx-sw/2+6}" y="110" width="${sw-12}" height="200" rx="4" fill="${ft==='small'?'var(--shut)':ft==='ok'?'color-mix(in srgb,var(--ok) 12%,var(--surface))':shut?'var(--shut)':'var(--surface)'}" stroke="${ring[ft]||(bad?'var(--bad)':'var(--line)')}" stroke-width="${ring[ft]?4:2}"${ft==='clash'||(shut&&!ring[ft])?' stroke-dasharray="8 6"':''} opacity="${ft==='small'?.55:1}"/><text x="${cx}" y="134" text-anchor="middle" font-family="Barlow Condensed" font-weight="700" font-size="${small?17:20}" fill="var(--ink)">${x.id} <tspan font-size="14" fill="var(--muted)">${x.cls}</tspan></text>${x.pier?`<rect x="${cx-sw/2+6}" y="104" width="${sw-12}" height="5" fill="${PC[x.pier]}"/>`:''}<line x1="${cx}" y1="146" x2="${cx}" y2="300" stroke="var(--accent)" stroke-width="2" pointer-events="none"/>`;
     if(shut){const sh=(x.shuts||[]).find(c=>t>=c[0]&&t<c[1]),why=t<x.from?'not open till '+hhmm(x.from):sh?'closed till '+hhmm(sh[1]):'closed';
       if(!fl.length){const [w1,...w2]=why.split(' till ');o+=`<text x="${cx}" y="214" text-anchor="middle" font-family="B612 Mono" font-size="12" fill="var(--muted)">${w2.length?w1+' till':why}</text>${w2.length?`<text x="${cx}" y="230" text-anchor="middle" font-family="B612 Mono" font-size="12" fill="var(--muted)">${w2[0]}</text>`:''}`}}
     else if(!fl.length){const nx=known.flights.filter(f=>PL[f.id].stand===x.id&&!FR[f.id]&&ev.win[f.id].stand[0]>t).sort((a,b)=>ev.win[a.id].stand[0]-ev.win[b.id].stand[0])[0];
-      o+=`<text x="${cx}" y="214" text-anchor="middle" font-family="B612 Mono" font-size="13" fill="var(--muted)">free</text>${nx?`<text x="${cx}" y="232" text-anchor="middle" font-family="B612 Mono" font-size="11" fill="var(--muted)">${nx.id} at ${hhmm(ev.win[nx.id].stand[0])}</text>`:''}`}
-    fl.forEach((f,k)=>{const r=ev.flights[f.id],sc0={S:.55,M:.7,L:.9}[f.cls],y=195+k*24,dx=k*26-(fl.length-1)*13,badF=!r.ok;
+      o+=`<text x="${cx}" y="214" text-anchor="middle" font-family="B612 Mono" font-size="13" fill="var(--muted)">${known.shared&&known.flights.some(f=>PL[f.id].stand&&PL[f.id].stand!==x.id&&!FR[f.id]&&Core.shares(known,PL[f.id].stand,x.id)&&ev.win[f.id].stand[0]<=t&&t<ev.win[f.id].stand[1])?'taken':'free'}</text>${nx?(small?[nx.id,hhmm(ev.win[nx.id].stand[0])]:[nx.id+' at '+hhmm(ev.win[nx.id].stand[0])]).map((v,k)=>`<text x="${cx}" y="${232+k*14}" text-anchor="middle" font-family="B612 Mono" font-size="11" fill="var(--muted)">${v}</text>`).join(''):''}`}
+    fl.forEach((f,k)=>{const r=ev.flights[f.id],sc0={S:.55,M:.7,L:.9}[f.cls]*ps,y=195+k*24,dx=k*26-(fl.length-1)*13,badF=!r.ok;
       const phase=t>=r.dep-R.gateClose?'gate closed':t>=r.dep-R.gateBefore?'boarding':known.teams&&t>=r.dep-f.svc?'crew on':'turnaround';
       const fill=badF?'var(--blk-bad)':phase==='boarding'||phase==='gate closed'?'var(--blk-ok)':'color-mix(in srgb,var(--accent) 45%,var(--surface))';
       if(PL[f.id].gate&&gx[PL[f.id].gate]!==undefined)o+=`<path d="M${gx[PL[f.id].gate]},70 L${gx[PL[f.id].gate]},96 L${cx},96 L${cx},148" fill="none" stroke="${r.issues.some(i=>i.startsWith('Gate '))?'var(--bad)':'var(--ink)'}" stroke-width="3"${r.issues.some(i=>i.startsWith('Gate '))?' stroke-dasharray="6 5"':''}/>`;
       o+=`<g data-f="${f.id}"><title>${f.id} ${esc(f.dest)} · departs ${hhmm(r.dep)} · ${phase}${r.issues.length?' · '+esc(r.issues.join('; ')):''}</title><g transform="translate(${cx+dx},${y}) scale(${sc0})"><path d="${PLANE}" fill="${fill}" stroke="${f.id===sel?'var(--accent)':badF?'var(--bad)':'var(--ink)'}" stroke-width="${f.id===sel?7:badF?4:2}"/></g>
-      <text x="${cx}" y="${262+k*30}" text-anchor="middle" font-family="B612 Mono" font-size="13" font-weight="700" fill="var(--ink)">${f.id}${f.high?'★':''}</text><text x="${cx}" y="${276+k*30}" text-anchor="middle" font-family="B612 Mono" font-size="11" fill="${badF?'var(--bad)':'var(--muted)'}">${badF?'problem':phase} · ${hhmm(r.dep)}</text></g>`});
+      <text x="${cx}" y="${262+k*30}" text-anchor="middle" font-family="B612 Mono" font-size="${small?11:13}" font-weight="700" fill="var(--ink)">${f.id}${f.high?'★':''}</text><text x="${cx}" y="${276+k*30}" text-anchor="middle" font-family="B612 Mono" font-size="11" fill="${badF?'var(--bad)':'var(--muted)'}">${small?(badF?'! ':'')+hhmm(r.dep):`${badF?'problem':phase} · ${hhmm(r.dep)}`}</text></g>`});
     o+='</g>'});
   o+=`<line x1="20" y1="335" x2="${W-20}" y2="335" stroke="var(--accent)" stroke-width="3" stroke-dasharray="14 10"/><text x="${W-20}" y="354" text-anchor="end" font-family="B612 Mono" font-size="12" fill="var(--muted)">TAXIWAY</text></svg>`;
   // Coming up: flights still to leave, in the order they need their stand.
@@ -990,6 +1144,7 @@ function renderMap(){
     :`<div class="scrub"><label for="mapt">Apron at</label><input type="range" id="mapt" min="${T0}" max="${T1-10}" step="5" value="${Math.round(t/5)*5}"><b>${hhmm(t)}</b></div>`;
   return `<div class="map">${clock}<div class="mgrid"><div class="queue"><div class="qh">Coming up</div>${q.map(qi).join('')||'<span class="need">Nothing left to leave.</span>'}</div><div class="mmain">${banner}${o}</div></div></div>`;
 }
+function pop(t,k){const d=document.createElement('div');d.className='pop '+(k||'');d.textContent=t;const box=$('pops');box.appendChild(d);while(box.children.length>4)box.firstChild.remove();setTimeout(()=>d.remove(),2300)}
 function placeCursor(){const cur=$('cur');if(cur&&run)cur.style.left=`calc(48px + (100% - 48px) * ${(run.c-T0)/SPAN})`}
 function renderLog(){
   const items=run?run.log:result?result.log:[];
@@ -1004,9 +1159,11 @@ function renderBar(){
     b.className='alert hot';
     const hit=(run.hit||[]).map(id=>{const fixed=ev.flights[id]&&ev.flights[id].ok;return `<button data-f="${id}" class="${fixed?'done':''}${id===sel?' cur':''}" aria-pressed="${id===sel}">${fixed?'✓ ':'! '}${id}</button>`}).join('');
     const left2=(run.hit||[]).filter(id=>ev.flights[id]&&!ev.flights[id].ok).length;
-    b.innerHTML=`<div class="a-t"><b>Disruption ${hhmm(e.at)}</b> ${esc(describe(e,sc))}${hit?`<div class="hit"><span>${left2?`Flights hit (${left2} still to fix):`:'Flights hit: all fixed.'}</span>${hit}</div>`:'<div class="hit"><span>No flight in your plan is hit by this.</span></div>'}</div><div class="a-c"><span class="secs" id="secs">${left} s</span><div class="bar"><i id="barfill" style="width:${left/decideSecs()*100}%"></i></div><button id="resume" class="go">Resume shift</button></div>`;
+    b.innerHTML=`<div class="a-t"><b>Disruption ${hhmm(e.at)}</b> ${esc(describe(e,sc))}${hit?`<div class="hit"><span>${left2?`Flights hit (${left2} still to fix):`:'Flights hit: all fixed.'}</span>${hit}${left2>3?'<span>One move often clears several of these.</span>':''}</div>`:'<div class="hit"><span>Your plan had room for this: no flight has a problem. Resume when ready.</span></div>'}</div><div class="a-c"><span class="secs" id="secs">${left} s</span><div class="bar"><i id="barfill" style="width:${left/decideSecs()*100}%"></i></div><button id="resume" class="go">Resume shift</button></div>`;
+  }else if(run.wait){b.className='alert hot';
+    b.innerHTML=`<div class="a-t"><b>${hhmm(Math.floor(run.c))}</b> Your shift was interrupted. It is just as you left it.</div><div class="a-c"><button id="carry" class="go">Carry on</button></div>`;
   }else{b.className='alert';
-    b.innerHTML=`<div class="a-t"><b id="clock">${hhmm(Math.floor(run.c))}</b> Shift running. You can re-plan any flight that is not yet on stand. Disruptions pause the clock.</div><div class="a-c"><button id="fast">${run.speed>1?'Normal speed':'Fast forward ×4'}</button><button id="abandon"${armed&&armed.id==='abandon'?' class="arm"':''}>${armed&&armed.id==='abandon'?'Tap again to end':'End shift without scoring'}</button></div>`;}
+    b.innerHTML=`<div class="a-t"><b id="clock">${hhmm(Math.floor(run.c))}</b> Shift running. You can still re-plan any flight not yet on stand.</div><div class="a-c"><button id="fast">${run.speed>1?'Normal speed':'Fast forward ×4'}</button><button id="abandon"${armed&&armed.id==='abandon'?' class="arm"':''}>${armed&&armed.id==='abandon'?'Tap again to end':'End shift without scoring'}</button></div>`;}
 }
 function debrief(){
   const r=result,m=medal(r.score),fl=known.flights;
@@ -1031,16 +1188,19 @@ function debrief(){
     :prioDelay?`Priority flights were held ${prioDelay} chargeable minutes in total at double rate. Where you can, hold a normal flight instead, or keep holds within the 15 free minutes.`
     :r.bonus?'Clean shift. To score more, cut delay minutes; spare desks already earned a bonus.':'Clean shift. Trim desks on early flights to free capacity at the peak and earn the spare-desk bonus.';
   let line;
-  if(!lvl)line=m?`${MED[m]} on the brief. Shift 1 is open.`:`The house controller scored ${num(tg.house)}. Beat it for bronze.`;
+  if(daily){const d=days[dayKey(daily.d)],n=streak();line=`${r.first?'This is your score for today.':`Your score for today stays at ${num(d.s)}, from your first run.`} ${n>1?n+' days in a row.':''} ${m<2?`Silver was ${num(tg.silver-r.score)} points away.`:m<3?`Gold was ${num(tg.gold-r.score)} points away.`:''}`}
+  else if(!lvl)line=m?`${MED[m]} on the brief. Shift 1 is open.`:`The house controller scored ${num(tg.house)}. Beat it for bronze.`;
   else if(m>=2)line=`${MED[m]}. Shift ${lvl} cleared${m<3?`, ${num(tg.gold-r.score)} short of gold`:''}. Shift ${lvl+1} adds: ${Core.twist(lvl+1)}.`;
   else line=`${m?'Bronze: you beat the house controller, but ':'Not cleared: '}silver is ${num(tg.silver-r.score)} points away.`;
   return `<div class="panel result"><h2>Shift debrief</h2><div class="medal"><div class="disc m${m}">${MED[m]||'No medal'}</div><div class="mt"><div class="big">${num(r.score)} points</div><div>${line}</div></div></div><div class="ladder">${ladder(r.score,false,'You')}</div>
   <div>${r.departed} of ${r.total} flights left, ${r.onTime} on time, ${r.total-r.departed} cancelled, ${r.delayMin} minutes of delay${r.bonus?`, spare-desk bonus ${r.bonus}`:''}${r.hints?`, ${r.hints} hint${r.hints>1?"s":""} (−${r.hints*HINT})`:''}. The house controller, facing the same disruptions, scored ${num(tg.house)}.</div>
+  <div><b>Trouble</b> ${sc.events.length} disruption${sc.events.length>1?'s':''}: your plan already had room for ${r.absorbed} of them${sc.events.length>r.absorbed?`, and you had to re-plan for ${sc.events.length-r.absorbed}`:''}.${r.prev!==null&&r.prev!==undefined?(r.score>r.prev?` Your best on this wave, up ${num(r.score-r.prev)} from ${num(r.prev)}.`:` Your best on this wave is ${num(r.prev)}.`):''}</div>
+  ${daily?`<div class="share"><code id="share">${esc(shareText())}</code><button id="copy">Copy result</button></div>`:''}
   ${codes?`<div><b>Delay by cause</b> (IATA delay codes, as an ops log records them)<ul class="dl">${codes}</ul></div>`:''}
   ${loss.length?`<div><b>Where the points went</b><ul class="dl">${loss.map(x=>`<li><b>${x.f.id}</b> −${x.lost}: ${esc(x.why)}</li>`).join('')}</ul></div>`:''}
   <div><b>Next time</b> ${esc(tip)}</div>
   ${solPanel(m)}
-  <div class="ctl">${lvl&&m>=2?`<button id="next" class="go">Start shift ${lvl+1}</button>`:''}<button id="replan">Replan this shift</button>${lvl?'<button id="reroll2">Deal a new wave</button>':''}</div></div>`;
+  <div class="ctl">${daily?'<button id="ladder1" class="go">Back to the shift ladder</button>':''}${!daily&&lvl&&m>=2?`<button id="next" class="go">Start shift ${lvl+1}</button>`:''}${!lvl?'<button id="next" class="go">Start shift 1</button>':''}<button id="replan"${daily||m>=2?'':' class="go"'}>${daily?'Practise this shift again':'Try again: new disruptions'}</button>${lvl&&!daily?'<button id="reroll2">Deal a new wave</button>':''}</div></div>`;
 }
 let run0=null,soln=null,view='mine',solFrozen={};
 // What the screen shows after a shift: your plan, or the solution plan.
@@ -1058,20 +1218,33 @@ function changes(a,b){const out=[];
 const cap=(xs,n)=>xs.length>n?xs.slice(0,n).concat([`and ${xs.length-n} more: see the timeline`]):xs;
 function solPanel(m){
   if(!soln)return `<div class="ctl"><button id="showsol">${m>=2?'Compare with the gold plan':'Show a plan that clears the shift'}</button><span class="need" id="solwait" hidden>Working it out…</span></div>`;
-  const e=evaluate(scenarioAt(sc,Infinity),soln.plan),all=known.flights.map(f=>e.flights[f.id]),sm=medal(soln.score),mine=soln.kind==='yours';
+  const e=evaluate(scenarioAt(soln.sc,Infinity),soln.plan),all=known.flights.map(f=>e.flights[f.id]),sm=medal(soln.score),mine=soln.kind==='yours';
   const name=mine?'Your plan, fixed':`${MED[sm]||'Best'} plan`;
   const start=changes(plan,soln.steps[0].plan);
   const steps=soln.steps.slice(1).map((st,i)=>{const c=changes(soln.steps[i].plan,st.plan);
-    return `<li><b>${hhmm(st.at)}</b> ${esc(describe(st.event,sc))}<br>${c.length?'It changed: '+cap(c,5).join('; '):'No change needed.'}</li>`}).join('');
+    return `<li><b>${hhmm(st.at)}</b> ${esc(describe(st.event,wave0))}<br>${c.length?'It changed: '+cap(c,5).join('; '):'No change needed.'}</li>`}).join('');
   return `<div class="sol"><div class="ctl"><button data-view="mine" aria-pressed="${view==='mine'}" class="${view==='mine'?'on':''}">Your shift</button><button data-view="sol" aria-pressed="${view==='sol'}" class="${view==='sol'?'on':''}">${name}</button></div>
   <div>${mine?'This is your own plan with the fewest changes that clear the shift. ':''}It scored <b>${num(soln.score)}</b>, ${MED[sm]?MED[sm].toLowerCase():'no medal'}${sm===2?` (gold needs ${num(tg.gold)})`:sm<2?` (silver needs ${num(tg.silver)})`:''}: ${all.filter(r=>r.ok).length} of ${all.length} flights left, ${all.filter(r=>!r.ok).length} cancelled, ${all.reduce((a,r)=>a+(r.ok?r.delay:0),0)} minutes of delay. It learned of each disruption when you did, and changed no more than ${Core.budget(lvl)} flights at each one, as many as you can in ${decideSecs()} seconds. ${view==='sol'?'The board and timeline now show its plan; click a flight to compare.':'Press the plan button to see it on the board and timeline.'}</div>
   <div><b>Before the shift</b> ${start.length?`it planned ${start.length} flight${start.length>1?'s':''} differently from you (yours → its):<ul class="dl">${cap(start,6).map(x=>'<li>'+x+'</li>').join('')}</ul>`:'its plan matched yours.'}</div>
   ${steps?`<div><b>At each disruption</b><ul class="dl">${steps}</ul></div>`:''}</div>`;
 }
+function shareText(){const d=days[dayKey(daily.d)];return `Morning Wave ${dayKey(daily.d)} (level ${lvl}): ${num(d.s)} points, ${MED[d.m]||'no medal'}, ${d.dep}/${d.of} flights away`}
+function copyShare(b){const done=()=>{b.textContent='Copied'},pick=()=>{const g=getSelection(),x=document.createRange();x.selectNodeContents($('share'));g.removeAllRanges();g.addRange(x);b.textContent='Selected: press Ctrl+C or Cmd+C'};
+  try{navigator.clipboard.writeText(shareText()).then(done,pick)}catch(e){pick()}}
+function goNext(){const n=nextProblem(sel);if(!n)return;sel=n.id;selKind='stand';sugMsg='';render()}
 function renderResult(){$('result').innerHTML=result&&tg?debrief():''}
+// Panels are redrawn as HTML, so keyboard focus is put back on the same control afterwards.
+function focusKey(){const a=document.activeElement;if(!a||a===document.body||!a.closest('.wrap'))return null;if(a.id)return'#'+a.id;
+  const box=a.closest('[id]'),d=Object.entries(a.dataset);return box&&d.length?'#'+box.id+' '+d.map(([k,v])=>`[data-${k}="${CSS.escape(v)}"]`).join(''):null}
+function refocus(k){if(!k)return;const a=document.activeElement;if(a&&a!==document.body)return;const x=document.querySelector(k);if(x)x.focus({preventScroll:true})}
 function render(){
   if(drag){dirty=true;return}
-  known=run?scenarioAt(sc,run.c):result?scenarioAt(sc,Infinity):scenarioAt(sc,-Infinity);
+  const fk=focusKey();draw();refocus(fk);saveRun()}
+// A shift in progress is kept, so a reload or a closed tab does not lose it. It comes back paused.
+function saveRun(){if(!run){if(saved!==0){store.set('mw-run',null);saved=0}return}
+  const {last,deadline,k,...keep}=run;saved=1;store.set('mw-run',{at:daily?{daily:daily.d}:{lvl},id:sc.id,wave:sc,first:wave0,hints,left:run.paused?Math.max(1,run.deadline-performance.now()):0,run:keep})}
+function draw(){
+  known=run?scenarioAt(sc,run.c):result?scenarioAt(view==='sol'?soln.sc:sc,Infinity):scenarioAt(sc,-Infinity);
   ev=evaluate(known,VP());
   renderScore();renderBoard();renderEditor();renderTL();renderResult();renderLog();renderBar();
   $('run').hidden=!!run;$('run').disabled=!tg;$('scn').disabled=!!run;
@@ -1079,25 +1252,27 @@ function render(){
   if(!(armed&&armed.id==='run')){$('run').textContent=nBad&&!result?`Start with ${nBad} problem${nBad>1?'s':''}`:'Start the shift';$('run').classList.toggle('risky',!!nBad&&!result)}
   $('tabn').hidden=!nBad;$('tabn').textContent=nBad;
   const bs=run?'run':result?'result':'plan';if(bs!==briefState){briefState=bs;$('brief').open=bs==='plan'&&!store.get('mw-brief-seen')}
-  for(const id of ['clear','house','reroll'])$(id).disabled=!!run;$('clear').hidden=!!run;if(!lvl)$('house').hidden=!!run;
+  for(const id of ['clear','house','reroll','easy'])$(id).disabled=!!run;$('easy').hidden=!!run||!!result||lvl<4||known.flights.filter(f=>!plan[f.id].stand).length*2<=known.flights.length;$('clear').hidden=!!run;if(!lvl)$('house').hidden=!!run;
   $('undo').disabled=!hist.length||!!result;
 }
 
 // The live shift.
 function startRun(){
-  if(run||!tg)return;store.set('mw-brief-seen',1);
-  run={c:T0,plan:clone(plan),next:0,paused:null,deadline:0,frozen:{},log:[{t:T0,s:'Shift started.'}],speed:1,last:performance.now()};hist=[];
+  if(run||!tg)return;store.set('mw-brief-seen',1);sc=clone(wave0);
+  run={c:T0,plan:clone(plan),next:0,paused:null,deadline:0,frozen:{},absorbed:0,log:[{t:T0,s:'Shift started.'}],speed:1,last:performance.now()};hist=[];
   result=null;soln=null;view='mine';render();requestAnimationFrame(tick);
 }
 function fire(e){
+  if(e.kind==='closure')e.spare=Core.sparedBy(sc,e,run.plan);
+  autoDesks(run.plan,scenarioAt(sc,e.at));
   // Which flights this disruption breaks: those with a problem now that had none just before it.
   const pre=evaluate(scenarioAt(sc,e.at-1e-6),run.plan),post=evaluate(scenarioAt(sc,e.at),run.plan);
-  const hit=sc.flights.filter(f=>!run.frozen[f.id]&&(f.id===e.flight||(pre.flights[f.id].ok&&!post.flights[f.id].ok))).map(f=>f.id);
+  const hit=sc.flights.filter(f=>!run.frozen[f.id]&&((f.id===e.flight&&!post.flights[f.id].ok)||(pre.flights[f.id].ok&&!post.flights[f.id].ok))).map(f=>f.id);
   run.c=e.at;run.paused=e;run.hit=hit;run.deadline=performance.now()+decideSecs()*1000;run.next++;
-  run.log.push({t:e.at,s:describe(e,sc),k:'ev'});
+  run.log.push({t:e.at,s:describe(e,sc),k:'ev'});if(!hit.some(id=>!post.flights[id].ok))run.absorbed++;
   if(e.flight)sel=e.flight;else if(hit.length)sel=hit[0];
   if(hit.length)showTab('ed');
-  autoDesks(run.plan);sugMsg='';
+  sugMsg='';$('say').textContent=`Disruption at ${hhmm(e.at)}. ${describe(e,sc)} ${hit.length?'Flights hit: '+hit.join(', '):'No flight has a problem.'}`;
   render();
 }
 function resume(timedOut){if(!run||!run.paused)return;if(timedOut)run.log.push({t:run.c,s:'Decision time ran out. The shift carried on.',k:'warn'});run.paused=null;run.last=performance.now();render()}
@@ -1105,7 +1280,8 @@ function freeze(){
   let changed=false;const e=evaluate(scenarioAt(sc,run.c),run.plan);
   for(const f of sc.flights){const r=e.flights[f.id];if(run.frozen[f.id]||run.c<r.dep)continue;
     run.frozen[f.id]={ok:r.ok,points:r.points,issues:r.issues.slice(),delay:r.delay,dep:r.dep,overrun:r.overrun,remote:r.remote};changed=true;
-    run.log.push(r.ok?{t:r.dep,s:`${f.id} departed${r.delay?' '+r.delay+' min late':' on time'}.`}:{t:r.dep,s:`${f.id} cancelled: ${r.issues[0]}.`,k:'bad'});}
+    run.log.push(r.ok?{t:r.dep,s:`${f.id} departed${r.delay?' '+r.delay+' min late':' on time'}.`}:{t:r.dep,s:`${f.id} cancelled: ${r.issues[0]}.`,k:'bad'});
+    pop(r.ok?`${f.id} away  +${r.points}`:`${f.id} cancelled  −${-r.points}`,r.ok?'':'bad');}
   return changed;
 }
 function finish(){
@@ -1114,15 +1290,20 @@ function finish(){
   sc.flights.forEach((f,i)=>run.frozen[f.id]=z[i]);
   result={hints,score:z.reduce((a,x)=>a+x.points,0)+bonus-hints*HINT,departed:z.filter(x=>x.ok).length,onTime:z.filter(x=>x.ok&&x.delay<=R.grace).length,total:z.length,
     delayMin:z.reduce((a,x)=>a+(x.ok?x.delay:0),0),bonus,log:run.log.concat([{t:Math.floor(run.c),s:'Shift complete.'}])};
-  run0=run;run=null;
-  const m=medal(result.score);
-  if(m>(medals[lvl]||0)){medals[lvl]=m;store.set('mw-medals',medals)}
-  if(lvl&&m>=2&&lvl>progress){progress=lvl;store.set('mw-progress',progress)}
+  run0=run;run=null;$('pops').textContent='';
+  const m=medal(result.score),bk='mw-best-'+sc.id,best=store.get(bk);
+  result.prev=best;result.absorbed=run0.absorbed;if(best===null||result.score>best)store.set(bk,result.score);
+  if(daily){const key=dayKey(daily.d);if(!days[key]){days[key]={s:result.score,m,dep:result.departed,of:result.total};store.set('mw-days',days);result.first=true}}
+  else{
+    if(m>(medals[lvl]||0)){medals[lvl]=m;store.set('mw-medals',medals)}
+    if(lvl&&m>=2&&lvl>progress){progress=lvl;store.set('mw-progress',progress)}
+  }
   options();render();$('result').scrollIntoView({block:'nearest',behavior:'smooth'});
 }
 function tick(ts){
   if(!run)return;
-  if(run.paused){
+  if(run.wait){}
+  else if(run.paused){
     const left=Math.max(0,(run.deadline-ts)/1000),s=$('secs'),bf=$('barfill');
     if(s)s.textContent=Math.ceil(left)+' s';if(bf)bf.style.width=(left/decideSecs()*100)+'%';
     if(left<=0)resume(true);
@@ -1134,7 +1315,7 @@ function tick(ts){
       const changed=freeze();
       if(run.c>=T1||Object.keys(run.frozen).length===sc.flights.length){finish();return}
       if(changed)render();
-      else{const k=Math.floor(run.c);if(k!==run.k){run.k=k;known=scenarioAt(sc,run.c);ev=evaluate(known,run.plan);if(!drag){renderBoard();renderScore();if(mapView)renderTL()}const cl=$('clock');if(cl)cl.textContent=hhmm(k)}}
+      else{const k=Math.floor(run.c);if(k!==run.k){run.k=k;known=scenarioAt(sc,run.c);ev=evaluate(known,run.plan);if(!drag){const fk=focusKey();renderBoard();renderScore();if(mapView)renderTL();refocus(fk)}const cl=$('clock');if(cl)cl.textContent=hhmm(k)}}
       placeCursor();
     }
   }
@@ -1181,7 +1362,7 @@ document.addEventListener('click',e=>{
   else if(d.q){if(sel!==d.q)sugMsg='';sel=d.q;selKind='stand';if(!run&&!result){const w=ev.win[sel].stand;mapT=Math.max(T0,Math.round(w[0]/5)*5)}render()}
   else if(d.tab)showTab(d.tab);
   else if(d.f){if(sel!==d.f)sugMsg='';sel=d.f;selKind=d.k==='gate'?'gate':'stand';if(b.closest('#board,#alert'))showTab('ed');render()}
-  else if(d.set){selKind=d.set;set(sel,{[d.set]:p[d.set]===d.v?null:d.v})}
+  else if(d.set){selKind=d.set;if(p[d.set]!==d.v)set(sel,{[d.set]:d.v});else render()}
   else if(d.desk)set(sel,{desks:p.desks+ +d.desk});
   else if(d.auto)set(sel,{auto:p.auto===false});
   else if(d.delay)set(sel,{delay:p.delay+ +d.delay});
@@ -1190,29 +1371,40 @@ document.addEventListener('click',e=>{
   else if(b.id==='clear'){snap();plan=blank();setHints(0);save()}
   else if(b.id==='undo')undo();
   else if(b.id==='suggest')suggest(sel);
+  else if(b.id==='easy')placeEasy();
   else if(b.id==='house'){snap();plan=housePlan(scenarioAt(sc,-Infinity));save()}
   else if(b.id==='reroll'&&!confirmTap(b,'Tap again: your plan goes')){}
   else if(b.id==='reroll'||b.id==='reroll2'){rolls[lvl]=(rolls[lvl]||0)+1;store.set('mw-rolls',rolls);load(lvl)}
   else if(b.id==='next')load(lvl+1);
-  else if(b.id==='replan'){result=null;view='mine';render()}
-  else if(b.id==='showsol'){$('solwait').hidden=false;b.disabled=true;const id=sc.id;const gold=medal(result.score)>=2;setTimeout(()=>{if(sc.id!==id)return;soln=gold?Core.solution(sc):Core.clearingPlan(sc,plan,tg.silver);
-    const e=evaluate(scenarioAt(sc,Infinity),soln.plan);solFrozen={};for(const f of sc.flights){const r=e.flights[f.id];solFrozen[f.id]={ok:r.ok,points:r.points,issues:r.issues,delay:r.delay,dep:r.dep}}
+  else if(b.id==='replan'){result=null;view='mine';newAttempt();render();window.scrollTo({top:0})}
+  else if(b.id==='showsol'){$('solwait').hidden=false;b.disabled=true;const id=sc.id;const gold=medal(result.score)>=2;setTimeout(()=>{if(sc.id!==id)return;soln=gold?Core.solution(wave0):Core.clearingPlan(wave0,plan,tg.silver);
+    const e=evaluate(scenarioAt(soln.sc,Infinity),soln.plan);solFrozen={};for(const f of sc.flights){const r=e.flights[f.id];solFrozen[f.id]={ok:r.ok,points:r.points,issues:r.issues,delay:r.delay,dep:r.dep}}
     view='sol';render()},30)}
   else if(d.view){view=d.view;render()}
   else if(b.id==='hint'){showFix=sel;renderEditor()}
   else if(d.fix){const x=fixes[+d.fix];if(x){if(x.hint)setHints(hints+1);set(sel,x.patch)}}
   else if(b.id==='run'){if(b.classList.contains('risky')&&!confirmTap(b,'Tap again to start anyway'))return;startRun()}
   else if(b.id==='resume')resume(false);
+  else if(b.id==='carry'){delete run.wait;run.last=performance.now();render()}
   else if(b.id==='fast'){run.speed=run.speed>1?1:4;renderBar()}
-  else if(b.id==='abandon'){if(confirmTap(b,'Tap again to end')){run=null;result=null;render()}}
+  else if(b.id==='abandon'){if(confirmTap(b,'Tap again to end')){run=null;result=null;newAttempt();render()}}
+  else if(b.id==='nextp')goNext();
+  else if(b.id==='bigfix'){if(big){const g=big;big=null;snap();setHints(hints+2);for(const id of g.ids){const {stand,gate,delay}=g.np[id];apply(id,{stand,gate,delay})}save()}}
+  else if(b.id==='copy')copyShare(b);
+  else if(b.id==='ladder1')load(Math.min(progress+1,store.get('mw-last')||0)||0);
 });
 $('scn').addEventListener('change',e=>load(e.target.value));
+// The countdown stops while the game is out of sight, so a phone call does not lose a shift.
+let hidAt=0;document.addEventListener('visibilitychange',()=>{if(document.hidden){hidAt=performance.now();if(run)saveRun()}
+  else if(hidAt){if(run&&run.paused)run.deadline+=performance.now()-hidAt;if(run)run.last=performance.now();hidAt=0}});
+addEventListener('pagehide',()=>{if(run)saveRun()});
 $('tl').addEventListener('input',e=>{if(e.target.id==='mapt'){mapT=+e.target.value;renderTL();const r=$('mapt');r&&r.focus()}});
 // Keyboard: with a flight selected, Up and Down step it to the previous or next stand (or gate, if you last clicked
 // its gate bar), skipping any too small; Left and Right change its delay by a minute, five with Shift.
 document.addEventListener('keydown',e=>{
   if(result||!sel||e.ctrlKey||e.metaKey||e.altKey||/INPUT|SELECT|TEXTAREA/.test(e.target.tagName))return;
   const f=known.flights.find(x=>x.id===sel),p=P()[sel];if(!f)return;
+  if(e.key==='n'||e.key==='N'){e.preventDefault();goNext();return}
   if(e.key==='ArrowUp'||e.key==='ArrowDown'){
     const list=(selKind==='gate'?known.gates:known.stands).filter(x=>CLS[x.cls]>=CLS[f.cls]);if(!list.length)return;
     e.preventDefault();{const L=lockOf(sel);if(L.state!=='free'&&!(selKind==='gate'&&L.gateFree))return}
@@ -1226,22 +1418,31 @@ document.addEventListener('keydown',e=>{
 document.addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&!e.shiftKey&&e.key.toLowerCase()==='z'&&!/INPUT|SELECT|TEXTAREA/.test(e.target.tagName)){e.preventDefault();undo()}});
 $('rules').innerHTML=[`Aircraft classes run S, M, L. A bigger stand or gate takes a smaller aircraft, never the reverse.`,
 `Stands and gates close at the end of the morning. A flight pushed late may still use one for up to ${R.closeGrace} minutes past closing, at ${R.overrunCost} points a minute; any later and it is cancelled.`,
-`From shift 9, remote stands R1 and R2 are always free and take any aircraft. Passengers go out by coach, so the gate is needed ${R.coach} minutes earlier (from ${R.gateBefore+R.coach} before departure) and each flight there costs ${R.remoteCost} points.`,
-`From shift 10, each shift has conditions, announced at the top: one on shifts 10 and 11, two from shift 12. Fog: one departure every ${R.fogGap} minutes. Staff sickness: 2 fewer desks until 08:30. Summer peak: 20% more passengers. Pier works: one gate shut all morning. VIP movement: a stand needed for an hour at short notice.`,
+`The airport grows as you climb: a regional field, a city airport from shift 4, two piers from shift 7, a hub from shift 10 and a major hub from shift 13. Where there are piers, a pier stand boards only through a gate on the same pier. At the major hub, S9 is a shared stand: one large aircraft, or two smaller ones on S9L and S9R, never both.`,
+`From shift 10, remote stands R1 and R2 are always free and take any aircraft. They can use a gate on any pier. Passengers go out by coach, so the gate is needed ${R.coach} minutes earlier (from ${R.gateBefore+R.coach} before departure) and each flight there costs ${R.remoteCost} points.`,
+`From shift 11, most shifts have a condition, announced at the top; from shift 14, two. Fog: one departure every ${R.fogGap} minutes. Staff sickness: 2 fewer desks until 08:30. Summer peak: 20% more passengers. Pier works: one gate shut all morning. VIP movement: a stand needed for an hour at short notice.`,
 `A stand is held for the turnaround: from ${R.stand.S} minutes before departure for class S, ${R.stand.M} for M and ${R.stand.L} for L, to ${R.after} after. A gate is held from ${R.gateBefore} before to ${R.after} after, and closes to passengers ${R.gateClose} minutes before departure. No overlaps, and nothing while a facility is shut (grey, or hatched when closed by a disruption).`,
 `Check-in opens ${R.openBefore} minutes before the scheduled time and closes ${R.close.M} minutes before departure (${R.close.L} for class L). Most passengers checked in online, so each desk handles about ${sc?sc.rate:2} a minute and is released once the flight is processed.`,
-`From shift 3, three turnaround crews are on duty. Each flight needs one for its last 12 to 20 minutes before departure, to load the bags and close up the aircraft, so a fourth flight in that stretch at the same time has no crew.`,
+`From shift 3, turnaround crews are limited: the notices say how many are on duty. Each flight needs one for its last 12 to 20 minutes before departure, to load the bags and close up the aircraft, so when all crews are busy another flight in that stretch has none.`,
 `Once you start the shift the clock runs. Disruptions are announced as they happen: a late inbound aircraft, a stand or gate going unserviceable, extra passengers, and from shift 6 an ATC departure slot, from shift 7 a crew short of duty hours, and from shift 8 a bag offload. Each one pauses the clock while you re-plan; when the timer runs out the shift carries on.`,
 `During the shift you can change any flight not yet on stand. Once its aircraft is on stand you can only hold it with more delay, and once check-in opens its desk count is fixed. A flight's result is fixed when it departs.`,
 `A flight that leaves scores ${R.ptsNormal} points, ${R.ptsHigh} if high priority (★, it carries connecting passengers). As in airline on-time figures, up to ${R.grace} minutes late still counts as on time and costs nothing. After that, each minute costs ${R.delayNormal} point, ${R.delayHigh} for high priority. Crew duty hours allow up to ${R.maxDelay} minutes of delay, less if a crew is short of hours or ATC has given a slot. Delay caused by a late inbound aircraft, an ATC slot or a bag offload is not charged.`,
 `A flight that still has a problem at departure is cancelled. That costs ${R.failBase} points plus 1 for every passenger on board, as compensation and rebooking would. If every flight leaves, each desk you never needed at peak earns ${R.deskBonus}.`,
 `Bronze beats the house controller, which plans the same way you do and, at every disruption, re-plans only the flights that broke. Gold is the game's own solver: it learns of each disruption when you do and changes no more flights than you could in the time. Silver is halfway and clears the shift.`,
+`What goes wrong, and when, is drawn at random for every attempt, and nothing is announced in advance. Every combination the game can deal has been checked: its own solver got every flight away on it, learning of each disruption only when you would. The medal targets are set for the combination you are playing, so they can move a little when you replan.`,
+`The number between two bars on a stand or gate is the minutes to spare: how late the first can run before it clashes with the next.`,
+`The daily shift is the same for everyone on a date and gets harder from Monday to Sunday. Your first finished run is your score for the day; you can replay it for practice. It does not unlock shifts.`,
 `Desks are set automatically to the fewest that clear each flight in time (Auto). Press − or + to set them yourself, or Auto to hand them back. Undo (Ctrl+Z) steps back one change. On a flight with a problem, Show a hint lists changes that clear its problems without breaking another flight, best score first. Single changes are free; the full re-plan of the flight (stand, gate and hold together) is a hint and costs ${HINT} points.`,
-`Keyboard: select a flight, then Up and Down move it to the previous or next stand (or gate, if you clicked its gate bar), and Left and Right change its delay by a minute (five with Shift).`,
+`Keyboard: select a flight, then Up and Down move it to the previous or next stand (or gate, if you clicked its gate bar), and Left and Right change its delay by a minute (five with Shift). N goes to the next flight with a problem.`,
 `Each bar on the stand plan is one flight, labelled with its gate; its dark end is when it needs a turnaround crew. Drag a bar sideways to change the delay, or up and down onto another stand (or a gate bar onto another gate). Flights with no stand wait on the None row.`].map(x=>'<li>'+x+'</li>').join('');
 document.querySelector('#tabs [data-tab=board]').classList.add('on');
 $('brief').addEventListener('toggle',()=>{if(!$('brief').open)store.set('mw-brief-seen',1)});
-load(Math.min(progress+1,store.get('mw-last')||0)||0);
+// Pick up a shift that was running when the page closed; otherwise open the last shift played.
+{const z=store.get('mw-run'),n=z&&z.at?(z.at.daily?'daily':z.at.lvl):null;
+  load(n!==null?n:Math.min(progress+1,store.get('mw-last')||0)||0);
+  if(n!==null&&z.id===sc.id&&z.wave){
+    sc=z.wave;wave0=z.first;tg=sc.targets;hints=z.hints||0;run=Object.assign(z.run,{last:performance.now(),deadline:performance.now()+z.left});
+    if(!run.paused)run.wait=true;$('brief').open=false;render();requestAnimationFrame(tick)}}
 })();
 </script>
 </body>

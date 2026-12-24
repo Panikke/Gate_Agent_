@@ -1,8 +1,8 @@
 # Morning Wave
 
-Morning Wave is a planning puzzle set on an airport apron between 06:30 and 12:00. A wave of flights is due out. Each needs a stand for the aircraft, a gate for the passengers and check-in desks to process them. There are not enough of any of these to go round, so some flights have to wait. Your job is to decide who waits, for how long, and where everyone goes.
+Morning Wave is a planning puzzle set on an airport apron in the morning rush. A wave of flights is due out. Each needs a stand for the aircraft, a gate for the passengers and check-in desks to process them. There are not enough of any of these to go round, so some flights have to wait. Your job is to decide who waits, for how long, and where everyone goes.
 
-When your plan is ready you press **Run the wave** and watch the morning play out on the departures board. Then you get a score, a medal if you earned one, and the next shift if you cleared this one.
+When your plan is ready you press **Start the shift** and the morning plays out, with disruptions you did not see coming. Then you get a score, a medal if you earned one, and the next shift if you cleared this one.
 
 ## Where to start
 
